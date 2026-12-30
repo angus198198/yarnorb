@@ -53,8 +53,48 @@
       return (all.length ? all : Object.values(bank).flat()).sort(() => Math.random() - 0.5);
     }
 
-    function configure(wordBank, grade, tier) {
-      pool = flattenBank(wordBank, grade || "ALL");
+    function normalizeRow(item) {
+      if (Array.isArray(item)) {
+        return {
+          id: null,
+          word: String(item[0] || "").toUpperCase(),
+          zh: item[1] || "",
+          emoji: item[2] || "🔤",
+          phonics: item[3] || "",
+          parts: null,
+          grade: item[4] || "P1-P2",
+          sentence: item[5] || "",
+          raw: item
+        };
+      }
+      const word = String((item && item.word) || "").toUpperCase();
+      const parts = item && Array.isArray(item.parts) && item.parts.length >= 2
+        ? item.parts.map((p) => String(p || "").toUpperCase()).filter(Boolean)
+        : null;
+      return {
+        id: item && item.id != null ? String(item.id) : null,
+        word,
+        zh: (item && item.zh) || "",
+        emoji: (item && item.emoji) || "🔤",
+        phonics: (item && item.phonics) || (parts ? parts.join("-") : ""),
+        parts,
+        grade: (item && item.grade) || "P1-P2",
+        sentence: (item && item.sentence) || "",
+        raw: [word, (item && item.zh) || "", (item && item.emoji) || "🔤", (item && item.phonics) || "", (item && item.grade) || "P1-P2", (item && item.sentence) || ""]
+      };
+    }
+
+    function configure(wordBank, grade, tier, prebuiltItems, opts) {
+      const preserveOrder = !!(opts && opts.preserveOrder);
+      if (Array.isArray(prebuiltItems) && prebuiltItems.length) {
+        const normalized = prebuiltItems.map(normalizeRow).filter((r) => r.word);
+        pool = preserveOrder ? normalized : [...normalized].sort(() => Math.random() - 0.5);
+        index = 0;
+        return loadCurrent(tier || "easy");
+      }
+
+      const raw = flattenBank(wordBank, grade || "ALL").map(normalizeRow).filter((r) => r.word);
+      pool = preserveOrder ? raw : raw.sort(() => Math.random() - 0.5);
       index = 0;
       return loadCurrent(tier || "easy");
     }
@@ -65,9 +105,11 @@
       solved = false;
       wrongSlot = -1;
 
-      const word = String(current[0] || "").toUpperCase();
-      const phonics = String(current[3] || "");
-      targetParts = buildSegments(word, phonics);
+      const word = String(current.word || "").toUpperCase();
+      const phonics = String(current.phonics || "");
+      targetParts = current.parts && current.parts.join("") === word
+        ? [...current.parts]
+        : buildSegments(word, phonics);
       placed = new Array(targetParts.length).fill(null);
 
       if (tier === "easy" && targetParts.length >= 2) {
@@ -118,7 +160,7 @@
             global.LPStorage.recordIslandSolve("phonics", earned);
           }
           if (hooks && typeof hooks.onSolved === "function") {
-            hooks.onSolved({ island: "phonics", word: current[0], earned, item: current });
+            hooks.onSolved({ island: "phonics", id: current.id, word: current.word, earned, item: current.raw });
           }
           return { ...getState(), status: "completed", spokenSeg: tile.text };
         }
@@ -153,15 +195,16 @@
 
     function getState() {
       return {
+        id: current ? current.id : null,
         index,
         total: pool.length,
-        item: current,
-        word: current ? String(current[0]).toUpperCase() : "",
-        zh: current ? current[1] : "",
-        emoji: current ? current[2] : "🔤",
-        phonics: current ? current[3] : "",
-        grade: current ? current[4] : "P1-P2",
-        sentence: current ? current[5] : "",
+        item: current ? current.raw : null,
+        word: current ? String(current.word).toUpperCase() : "",
+        zh: current ? current.zh : "",
+        emoji: current ? current.emoji : "🔤",
+        phonics: current ? current.phonics : "",
+        grade: current ? current.grade : "P1-P2",
+        sentence: current ? current.sentence : "",
         targetParts: [...targetParts],
         placed: placed.map((p) => (p ? { ...p } : null)),
         tiles: tiles.map((t) => ({ ...t, vowelHint: getVowelHint(t.text), hasVowel: t.text.split("").some((c) => VOWELS.includes(c)) })),

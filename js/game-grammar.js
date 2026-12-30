@@ -11,10 +11,11 @@
     let answered = null;
     let solved = false;
 
-    function configure(bank, grade) {
+    function configure(bank, grade, opts) {
       const list = Array.isArray(bank) ? bank : [];
       const filtered = grade === "ALL" ? [...list] : list.filter((q) => q.grade === grade);
-      pool = (filtered.length ? filtered : [...list]).sort(() => Math.random() - 0.5);
+      const chosen = filtered.length ? filtered : [...list];
+      pool = opts && opts.preserveOrder ? chosen : chosen.sort(() => Math.random() - 0.5);
       index = 0;
       return loadCurrent();
     }
@@ -38,7 +39,7 @@
           global.LPStorage.recordIslandSolve("grammar", earned);
         }
         if (hooks && typeof hooks.onSolved === "function") {
-          hooks.onSolved({ island: "grammar", earned, item: current });
+          hooks.onSolved({ island: "grammar", id: current.id || null, earned, item: current });
         }
       }
       return { ...getState(), correct };
@@ -52,6 +53,7 @@
 
     function getState() {
       return {
+        id: current && current.id != null ? String(current.id) : null,
         index,
         total: pool.length,
         item: current,

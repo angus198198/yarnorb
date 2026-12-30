@@ -1,0 +1,147 @@
+{
+  "generatedAt": "2026-12-30T04:33:47.085Z",
+  "targetPerFile": 500,
+  "totalQuestions": 9000,
+  "totalFiles": 18,
+  "allPassed": true,
+  "banks": {
+    "vocab": {
+      "easy": {
+        "file": "data/banks/vocab-easy.json",
+        "count": 500,
+        "unique": 500,
+        "bytes": 92352,
+        "ok": true
+      },
+      "medium": {
+        "file": "data/banks/vocab-medium.json",
+        "count": 500,
+        "unique": 500,
+        "bytes": 99142,
+        "ok": true
+      },
+      "hard": {
+        "file": "data/banks/vocab-hard.json",
+        "count": 500,
+        "unique": 500,
+        "bytes": 101562,
+        "ok": true
+      }
+    },
+    "phonics": {
+      "easy": {
+        "file": "data/banks/phonics-easy.json",
+        "count": 500,
+        "unique": 500,
+        "bytes": 111724,
+        "ok": true
+      },
+      "medium": {
+        "file": "data/banks/phonics-medium.json",
+        "count": 500,
+        "unique": 500,
+        "bytes": 121376,
+        "ok": true
+      },
+      "hard": {
+        "file": "data/banks/phonics-hard.json",
+        "count": 500,
+        "unique": 500,
+        "bytes": 126813,
+        "ok": true
+      }
+    },
+    "tense": {
+      "easy": {
+        "file": "data/banks/tense-easy.json",
+        "count": 500,
+        "unique": 500,
+        "bytes": 155443,
+        "ok": true
+      },
+      "medium": {
+        "file": "data/banks/tense-medium.json",
+        "count": 500,
+        "unique": 500,
+        "bytes": 165013,
+        "ok": true
+      },
+      "hard": {
+        "file": "data/banks/tense-hard.json",
+        "count": 500,
+        "unique": 500,
+        "bytes": 173080,
+        "ok": true
+      }
+    },
+    "preposition": {
+      "easy": {
+        "file": "data/banks/preposition-easy.json",
+        "count": 500,
+        "unique": 500,
+        "bytes": 120657,
+        "ok": true
+      },
+      "medium": {
+        "file": "data/banks/preposition-medium.json",
+        "count": 500,
+        "unique": 500,
+        "bytes": 121565,
+        "ok": true
+      },
+      "hard": {
+        "file": "data/banks/preposition-hard.json",
+        "count": 500,
+        "unique": 500,
+        "bytes": 125827,
+        "ok": true
+      }
+    },
+    "grammar": {
+      "easy": {
+        "file": "data/banks/grammar-easy.json",
+        "count": 500,
+        "unique": 500,
+        "bytes": 158813,
+        "ok": true
+      },
+      "medium": {
+        "file": "data/banks/grammar-medium.json",
+        "count": 500,
+        "unique": 500,
+        "bytes": 167531,
+        "ok": true
+      },
+      "hard": {
+        "file": "data/banks/grammar-hard.json",
+        "count": 500,
+        "unique": 500,
+        "bytes": 177483,
+        "ok": true
+      }
+    },
+    "reading": {
+      "easy": {
+        "file": "data/banks/reading-easy.json",
+        "count": 500,
+        "unique": 500,
+        "bytes": 125319,
+        "ok": true
+      },
+      "medium": {
+        "file": "data/banks/reading-medium.json",
+        "count": 500,
+        "unique": 500,
+        "bytes": 137452,
+        "ok": true
+      },
+      "hard": {
+        "file": "data/banks/reading-hard.json",
+        "count": 500,
+        "unique": 500,
+        "bytes": 144291,
+        "ok": true
+      }
+    }
+  }
+}

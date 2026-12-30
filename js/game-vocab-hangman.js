@@ -23,11 +23,55 @@
     let solved = false;
     let failed = false;
 
-    function configure(wordBank, category, grade, tier) {
+    function normalizeRow(item) {
+      if (Array.isArray(item)) {
+        return {
+          id: null,
+          word: String(item[0] || "").toUpperCase(),
+          zh: item[1] || "",
+          emoji: item[2] || "🧶",
+          phonics: item[3] || "",
+          grade: item[4] || "P1-P2",
+          sentence: item[5] || "",
+          category: "",
+          raw: item
+        };
+      }
+      const word = String((item && item.word) || "").toUpperCase();
+      return {
+        id: item && item.id != null ? String(item.id) : null,
+        word,
+        zh: (item && item.zh) || "",
+        emoji: (item && item.emoji) || "🧶",
+        phonics: (item && item.phonics) || "",
+        grade: (item && item.grade) || "P1-P2",
+        sentence: (item && item.sentence) || "",
+        category: (item && item.category) || "",
+        raw: [word, (item && item.zh) || "", (item && item.emoji) || "🧶", (item && item.phonics) || "", (item && item.grade) || "P1-P2", (item && item.sentence) || ""]
+      };
+    }
+
+    function configure(wordBank, category, grade, tier, prebuiltItems, opts) {
+      const preserveOrder = !!(opts && opts.preserveOrder);
+      if (Array.isArray(prebuiltItems) && prebuiltItems.length) {
+        let normalized = prebuiltItems.map(normalizeRow).filter((r) => r.word);
+        if (category && category !== "ALL") {
+          const catFiltered = normalized.filter((r) => r.category === category);
+          if (catFiltered.length) normalized = catFiltered;
+        }
+        pool = preserveOrder ? normalized : [...normalized].sort(() => Math.random() - 0.5);
+        index = 0;
+        return loadCurrent(tier || "easy");
+      }
+
       const bank = wordBank || {};
-      const raw = bank[category] || [];
-      const filtered = grade === "ALL" ? [...raw] : raw.filter((item) => item[4] === grade);
-      pool = (filtered.length ? filtered : [...raw]).sort(() => Math.random() - 0.5);
+      const raw = category === "ALL"
+        ? Object.values(bank).flat()
+        : (bank[category] || []);
+      const normalized = raw.map(normalizeRow).filter((r) => r.word);
+      const filtered = grade === "ALL" ? [...normalized] : normalized.filter((item) => item.grade === grade);
+      const chosen = filtered.length ? filtered : [...normalized];
+      pool = preserveOrder ? chosen : chosen.sort(() => Math.random() - 0.5);
       index = 0;
       return loadCurrent(tier || "easy");
     }
@@ -39,7 +83,7 @@
         return null;
       }
       current = pool[index % pool.length];
-      word = String(current[0] || "").toUpperCase();
+      word = String(current.word || "").toUpperCase();
       lives = 7;
       guessed = new Set();
       solved = false;
@@ -78,12 +122,12 @@
           global.LPStorage.recordIslandSolve("vocab", earned);
         }
         if (hooks && typeof hooks.onSolved === "function") {
-          hooks.onSolved({ island: "vocab", word, earned, item: current });
+          hooks.onSolved({ island: "vocab", id: current.id, word, earned, item: current.raw });
         }
       } else if (lives <= 0) {
         failed = true;
         if (hooks && typeof hooks.onFailed === "function") {
-          hooks.onFailed({ island: "vocab", word, item: current });
+          hooks.onFailed({ island: "vocab", id: current.id, word, item: current.raw });
         }
       }
 
@@ -98,15 +142,17 @@
 
     function getState() {
       return {
+        id: current ? current.id : null,
         index,
         total: pool.length,
-        item: current,
+        item: current ? current.raw : null,
+        category: current ? current.category : "",
         word,
-        zh: current ? current[1] : "",
-        emoji: current ? current[2] : "🧶",
-        phonics: current ? current[3] : "",
-        grade: current ? current[4] : "P1-P2",
-        sentence: current ? current[5] : "",
+        zh: current ? current.zh : "",
+        emoji: current ? current.emoji : "🧶",
+        phonics: current ? current.phonics : "",
+        grade: current ? current.grade : "P1-P2",
+        sentence: current ? current.sentence : "",
         lives,
         maxLives: 7,
         guessed: Array.from(guessed),

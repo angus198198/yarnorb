@@ -2254,6 +2254,7 @@
   <script src="data/grammar-bank.js"></script>
   <script src="data/reading-bank.js"></script>
   <script src="js/storage.js"></script>
+  <script src="js/bank-loader.js"></script>
   <script src="js/speech.js"></script>
   <script src="js/game-vocab-hangman.js"></script>
   <script src="js/game-phonics-syllable.js"></script>
@@ -2314,6 +2315,7 @@
       ];
 
       const CATEGORY_LABELS = {
+        ALL: "全部",
         jobs: "職業",
         animals: "動物",
         food: "食物",
@@ -2346,9 +2348,10 @@
       let currentView = "galaxy";
       let selectedGrade = "ALL";
       let selectedTier = "easy";
-      let selectedCategory = "jobs";
+      let selectedCategory = "ALL";
       let lastLives = 7;
       let toastTimer = null;
+      const activeShardTotals = {};
 
       const $ = (id) => document.getElementById(id);
       const fwCanvas = $("fireworks-canvas");
@@ -2367,10 +2370,56 @@
         el.textContent = msg;
         el.classList.add("show");
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => el.classList.remove("show"), 2300);
+        toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
       }
 
-      function celebrate(islandName, subLabel, earned) {
+      /* 經由 LPBankLoader 分片載入 500 題題庫，優先抽出未做過嘅題目 */
+      async function loadOrderedShard(island, tier, categoryFilter) {
+        if (!window.LPBankLoader) return { items: [], allSeen: false, total: 0, fallback: true };
+        const res = await window.LPBankLoader.loadBank(island, tier);
+        if (res.fallback || !res.items.length) {
+          return { items: [], allSeen: false, total: 0, fallback: true };
+        }
+        let scoped = res.items;
+        if (island === "vocab" && categoryFilter && categoryFilter !== "ALL") {
+          const byCat = res.items.filter((x) => x.category === categoryFilter);
+          if (byCat.length) scoped = byCat;
+        }
+        const orderedInfo = window.LPBankLoader.orderUnseenFirst(island, tier, scoped);
+        activeShardTotals[island] = res.items.length;
+
+        if (orderedInfo.allSeen && scoped.length > 0) {
+          const wantReset = window.confirm(
+            `太棒啦！你已完成本輪「${TIER_LABELS[tier] || tier}」全部 ${scoped.length} 條題目。\n\n要唔要立即重置呢個題庫嘅已做紀錄，重新洗牌再玩一輪？`
+          );
+          if (wantReset) {
+            window.LPBankLoader.clearSeen(island, tier);
+            const fresh = window.LPBankLoader.orderUnseenFirst(island, tier, scoped);
+            showToast("已重置題庫，開始全新一輪！🎉");
+            return { items: fresh.ordered, allSeen: false, total: res.items.length, fallback: false };
+          }
+        }
+        return { items: orderedInfo.ordered, allSeen: orderedInfo.allSeen, total: res.items.length, fallback: false };
+      }
+
+      function markItemSeen(island, itemId) {
+        if (!window.LPBankLoader || !itemId) return;
+        window.LPBankLoader.markSeen(island, selectedTier, itemId);
+      }
+
+      function formatCounter(island, state) {
+        const base = `${state.index + 1} / ${state.total}`;
+        if (!window.LPBankLoader) return base;
+        const total = activeShardTotals[island] || state.total;
+        const prog = window.LPBankLoader.getProgress(island, selectedTier, total);
+        if (prog.total > 0) {
+          return `${base} · 已做 ${prog.seen}/${prog.total}`;
+        }
+        return base;
+      }
+
+      function celebrate(islandName, subLabel, earned, islandKey, itemId) {
+        if (islandKey && itemId) markItemSeen(islandKey, itemId);
         window.LPStorage.appendHistoryRecord({
           islandName,
           subLabel,
@@ -2532,12 +2581,12 @@
 
       /* ---------- Island 1: Vocab Hangman ---------- */
       const vocabEngine = window.LPVocabHangman.createVocabHangmanEngine({
-        onSolved: ({ word, earned }) => celebrate("詞彙島", word, earned),
-        onFailed: () => {}
+        onSolved: ({ id, word, earned }) => celebrate("詞彙島", word, earned, "vocab", id),
+        onFailed: ({ id }) => markItemSeen("vocab", id)
       });
 
       function renderVocabCategories() {
-        const cats = Object.keys(cleanWordBank);
+        const cats = ["ALL", ...Object.keys(cleanWordBank)];
         const strip = $("vocab-cats");
         strip.innerHTML = cats.map((c) => `
           <button type="button" role="tab" aria-selected="${c === selectedCategory}" class="cat-chip ${c === selectedCategory ? "active" : ""}" data-vocab-cat="${c}">
@@ -2548,23 +2597,25 @@
           btn.addEventListener("click", () => {
             selectedCategory = btn.getAttribute("data-vocab-cat");
             renderVocabCategories();
-            const state = vocabEngine.configure(cleanWordBank, selectedCategory, selectedGrade, selectedTier);
-            lastLives = state ? state.lives : 7;
-            renderVocabState(state);
+            startVocabGame();
           });
         });
       }
 
-      function startVocabGame() {
+      async function startVocabGame() {
         renderVocabCategories();
-        const state = vocabEngine.configure(cleanWordBank, selectedCategory, selectedGrade, selectedTier);
+        const shard = await loadOrderedShard("vocab", selectedTier, selectedCategory);
+        if (currentView !== "vocab") return;
+        const state = !shard.fallback && shard.items.length
+          ? vocabEngine.configure(cleanWordBank, selectedCategory, selectedGrade, selectedTier, shard.items, { preserveOrder: true })
+          : vocabEngine.configure(cleanWordBank, selectedCategory, selectedGrade, selectedTier);
         lastLives = state ? state.lives : 7;
         renderVocabState(state);
       }
 
       function renderVocabState(state, hitFlag) {
         if (!state || !state.item) return;
-        $("vocab-counter").textContent = `${state.index + 1} / ${state.total}`;
+        $("vocab-counter").textContent = formatCounter("vocab", state);
         $("vocab-tier-pill").textContent = `${TIER_LABELS[selectedTier]} · ${selectedGrade === "ALL" ? "全年級" : selectedGrade}`;
         $("vocab-emoji").textContent = state.emoji;
         $("vocab-zh").textContent = state.zh;
@@ -2675,17 +2726,21 @@
 
       /* ---------- Island 2: Phonics Syllable ---------- */
       const phonicsEngine = window.LPPhonicsSyllable.createPhonicsSyllableEngine({
-        onSolved: ({ word, earned }) => celebrate("拼讀音節島", word, earned)
+        onSolved: ({ id, word, earned }) => celebrate("拼讀音節島", word, earned, "phonics", id)
       });
 
-      function startPhonicsGame() {
-        const st = phonicsEngine.configure(cleanWordBank, selectedGrade, selectedTier);
+      async function startPhonicsGame() {
+        const shard = await loadOrderedShard("phonics", selectedTier);
+        if (currentView !== "phonics") return;
+        const st = !shard.fallback && shard.items.length
+          ? phonicsEngine.configure(cleanWordBank, selectedGrade, selectedTier, shard.items, { preserveOrder: true })
+          : phonicsEngine.configure(cleanWordBank, selectedGrade, selectedTier);
         renderPhonicsState(st);
       }
 
       function renderPhonicsState(state) {
         if (!state || !state.item) return;
-        $("phonics-counter").textContent = `${state.index + 1} / ${state.total}`;
+        $("phonics-counter").textContent = formatCounter("phonics", state);
         $("phonics-tier-pill").textContent = `${TIER_LABELS[selectedTier]} · ${selectedGrade === "ALL" ? "全年級" : selectedGrade}`;
         $("phonics-emoji").textContent = state.emoji;
         $("phonics-zh").textContent = state.zh;
@@ -2764,17 +2819,22 @@
 
       /* ---------- Island 3: Tense ---------- */
       const tenseEngine = window.LPTenseGame.createTenseEngine({
-        onSolved: ({ item, earned }) => celebrate("時態島", item.tense, earned)
+        onSolved: ({ id, item, earned }) => celebrate("時態島", item.tense, earned, "tense", id)
       });
 
-      function startTenseGame() {
-        renderTenseState(tenseEngine.configure(window.TENSE_BANK, selectedGrade));
+      async function startTenseGame() {
+        const shard = await loadOrderedShard("tense", selectedTier);
+        if (currentView !== "tense") return;
+        const st = !shard.fallback && shard.items.length
+          ? tenseEngine.configure(shard.items, "ALL", { preserveOrder: true })
+          : tenseEngine.configure(window.TENSE_BANK, selectedGrade);
+        renderTenseState(st);
       }
 
       function renderTenseState(state) {
         if (!state || !state.item) return;
         const q = state.item;
-        $("tense-counter").textContent = `${state.index + 1} / ${state.total}`;
+        $("tense-counter").textContent = formatCounter("tense", state);
         $("tense-meta-pill").textContent = q.tense;
         $("tense-grade-pill").textContent = q.grade;
 
@@ -2823,17 +2883,22 @@
 
       /* ---------- Island 4: Preposition ---------- */
       const prepEngine = window.LPPrepositionGame.createPrepositionEngine({
-        onSolved: ({ item, earned }) => celebrate("介詞島", item.type, earned)
+        onSolved: ({ id, item, earned }) => celebrate("介詞島", item.type, earned, "preposition", id)
       });
 
-      function startPrepositionGame() {
-        renderPrepState(prepEngine.configure(window.PREPOSITION_BANK, selectedGrade));
+      async function startPrepositionGame() {
+        const shard = await loadOrderedShard("preposition", selectedTier);
+        if (currentView !== "preposition") return;
+        const st = !shard.fallback && shard.items.length
+          ? prepEngine.configure(shard.items, "ALL", { preserveOrder: true })
+          : prepEngine.configure(window.PREPOSITION_BANK, selectedGrade);
+        renderPrepState(st);
       }
 
       function renderPrepState(state) {
         if (!state || !state.item) return;
         const q = state.item;
-        $("prep-counter").textContent = `${state.index + 1} / ${state.total}`;
+        $("prep-counter").textContent = formatCounter("preposition", state);
         $("prep-type-pill").textContent = q.type;
         $("prep-scene-emoji").textContent = q.scene || "🧶";
         $("prep-grade-pill").textContent = q.grade;
@@ -2876,17 +2941,22 @@
 
       /* ---------- Island 5: Grammar ---------- */
       const grammarEngine = window.LPGrammarGame.createGrammarEngine({
-        onSolved: ({ item, earned }) => celebrate("詞性句構島", item.topic, earned)
+        onSolved: ({ id, item, earned }) => celebrate("詞性句構島", item.topic, earned, "grammar", id)
       });
 
-      function startGrammarGame() {
-        renderGrammarState(grammarEngine.configure(window.GRAMMAR_BANK, selectedGrade));
+      async function startGrammarGame() {
+        const shard = await loadOrderedShard("grammar", selectedTier);
+        if (currentView !== "grammar") return;
+        const st = !shard.fallback && shard.items.length
+          ? grammarEngine.configure(shard.items, "ALL", { preserveOrder: true })
+          : grammarEngine.configure(window.GRAMMAR_BANK, selectedGrade);
+        renderGrammarState(st);
       }
 
       function renderGrammarState(state) {
         if (!state || !state.item) return;
         const q = state.item;
-        $("grammar-counter").textContent = `${state.index + 1} / ${state.total}`;
+        $("grammar-counter").textContent = formatCounter("grammar", state);
         $("grammar-topic-pill").textContent = q.topic;
         $("grammar-plaque-topic").textContent = q.topic;
         $("grammar-plaque-grade").textContent = q.grade;
@@ -2938,17 +3008,22 @@
 
       /* ---------- Island 6: Reading ---------- */
       const readingEngine = window.LPReadingGame.createReadingEngine({
-        onSolved: ({ item, earned }) => celebrate("閱讀語境島", item.topic, earned)
+        onSolved: ({ id, item, earned }) => celebrate("閱讀語境島", item.topic, earned, "reading", id)
       });
 
-      function startReadingGame() {
-        renderReadingState(readingEngine.configure(window.READING_BANK, selectedGrade));
+      async function startReadingGame() {
+        const shard = await loadOrderedShard("reading", selectedTier);
+        if (currentView !== "reading") return;
+        const st = !shard.fallback && shard.items.length
+          ? readingEngine.configure(shard.items, "ALL", { preserveOrder: true })
+          : readingEngine.configure(window.READING_BANK, selectedGrade);
+        renderReadingState(st);
       }
 
       function renderReadingState(state) {
         if (!state || !state.item) return;
         const q = state.item;
-        $("reading-counter").textContent = `${state.index + 1} / ${state.total}`;
+        $("reading-counter").textContent = formatCounter("reading", state);
         $("reading-topic-pill").textContent = q.topic;
         $("reading-grade-pill").textContent = q.grade;
         $("reading-passage").innerHTML = formatSentenceHtml(q.passage, q.answer, state.solved);
@@ -3129,9 +3204,10 @@
 
       $("btn-acct-clear").addEventListener("click", () => {
         window.LPStorage.clearCurrentAccountData();
+        if (window.LPBankLoader) window.LPBankLoader.clearAllSeenForCurrentAccount();
         refreshHud(false);
         if (currentView === "english-hub") renderEnglishHub();
-        showToast("已清除目前分桶嘅進度與紀錄");
+        showToast("已清除目前分桶嘅進度、紀錄與已做題目");
         closeModal("modal-account");
       });
 
