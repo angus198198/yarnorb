@@ -129,10 +129,25 @@ function validateAndNormalize(items) {
     const island = String(item.island ?? "").trim().toLowerCase();
     const tier = String(item.tier ?? "").trim().toLowerCase();
     const grade = String(item.grade ?? "").trim();
+    const topicTag = String(
+      item.topic_tag ??
+      item.topic ??
+      item.tense ??
+      item.type ??
+      item.category ??
+      island
+    ).trim();
     const stem = extractStem(item);
     const answer = extractAnswer(item);
-    const options = Array.isArray(item.options) ? item.options : null;
-    const tip = item.tip != null ? String(item.tip).trim() : null;
+    const options = Array.isArray(item.options)
+      ? item.options
+      : Array.isArray(item.options_json)
+        ? item.options_json
+        : null;
+    const explanationZh = (item.explanation_zh ?? item.tip) != null
+      ? String(item.explanation_zh ?? item.tip).trim()
+      : null;
+    const sourceType = String(item.source_type ?? "seed-batch").trim();
 
     if (!VALID_ISLANDS.has(island)) {
       errors.push(`${label}: invalid island "${item.island ?? ""}" (expected one of: ${Array.from(VALID_ISLANDS).join(", ")}).`);
@@ -166,11 +181,12 @@ function validateAndNormalize(items) {
       island,
       tier,
       grade,
+      topicTag: topicTag || island,
       stem,
       options,
       answer,
-      tip,
-      payload: item,
+      explanationZh,
+      sourceType: sourceType || "seed-batch",
       fingerprint
     });
   });
@@ -212,15 +228,16 @@ async function importIntoNeon(connectionString, rows) {
         island,
         tier,
         grade,
+        topic_tag,
         stem,
-        options,
+        options_json,
         answer,
-        tip,
-        payload,
+        explanation_zh,
         fingerprint,
+        source_type,
         status
       )
-      VALUES ($1, $2, $3, $4, $5::jsonb, $6, $7, $8::jsonb, $9, 'draft')
+      VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9, $10, 'draft')
       ON CONFLICT (fingerprint) DO NOTHING
     `;
 
@@ -229,12 +246,13 @@ async function importIntoNeon(connectionString, rows) {
         row.island,
         row.tier,
         row.grade,
+        row.topicTag,
         row.stem,
         row.options ? JSON.stringify(row.options) : null,
         row.answer,
-        row.tip,
-        JSON.stringify(row.payload),
-        row.fingerprint
+        row.explanationZh,
+        row.fingerprint,
+        row.sourceType
       ]);
       if (res.rowCount > 0) inserted += 1;
       else skipped += 1;

@@ -1,0 +1,22 @@
+{
+  "name": "yarnorb",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/angus198198/yarnorb.git"
+  },
+  "keywords": [],
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/angus198198/yarnorb/issues"
+  },
+  "homepage": "https://github.com/angus198198/yarnorb#readme",
+  "dependencies": {
+    "pg": "^8.23.1"
+  }
+}
