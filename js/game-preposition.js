@@ -1,0 +1,67 @@
+// js/game-preposition.js
+// YarnOrb 英文星 - 介詞島互動引擎
+
+(function (global) {
+  "use strict";
+
+  function createPrepositionEngine(hooks) {
+    let pool = [];
+    let index = 0;
+    let current = null;
+    let answered = null;
+    let solved = false;
+
+    function configure(bank, grade) {
+      const list = Array.isArray(bank) ? bank : [];
+      const filtered = grade === "ALL" ? [...list] : list.filter((q) => q.grade === grade);
+      pool = (filtered.length ? filtered : [...list]).sort(() => Math.random() - 0.5);
+      index = 0;
+      return loadCurrent();
+    }
+
+    function loadCurrent() {
+      if (!pool.length) return null;
+      current = pool[index % pool.length];
+      answered = null;
+      solved = false;
+      return getState();
+    }
+
+    function submitOption(choice) {
+      if (!current || solved) return getState();
+      answered = choice;
+      const correct = choice === current.answer;
+      if (correct) {
+        solved = true;
+        const earned = 12;
+        if (global.LPStorage) {
+          global.LPStorage.recordIslandSolve("preposition", earned);
+        }
+        if (hooks && typeof hooks.onSolved === "function") {
+          hooks.onSolved({ island: "preposition", earned, item: current });
+        }
+      }
+      return { ...getState(), correct };
+    }
+
+    function next() {
+      if (!pool.length) return null;
+      index = (index + 1) % pool.length;
+      return loadCurrent();
+    }
+
+    function getState() {
+      return {
+        index,
+        total: pool.length,
+        item: current,
+        answered,
+        solved
+      };
+    }
+
+    return { configure, loadCurrent, submitOption, next, getState };
+  }
+
+  global.LPPrepositionGame = { createPrepositionEngine };
+})(window);
