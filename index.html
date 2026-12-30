@@ -13,6 +13,12 @@
   <link rel="preload" as="image" href="assets/sprites/doll-oops.png">
   <link rel="preload" as="image" href="assets/sprites/syllable-tile-base.png">
   <link rel="preload" as="image" href="assets/sprites/star-badge.png">
+  <link rel="preload" as="image" href="assets/islands/island-math-num-ops.webp">
+  <link rel="preload" as="image" href="assets/islands/island-math-frac-pct.webp">
+  <link rel="preload" as="image" href="assets/islands/island-math-algebra.webp">
+  <link rel="preload" as="image" href="assets/islands/island-math-measure.webp">
+  <link rel="preload" as="image" href="assets/islands/island-math-shape-space.webp">
+  <link rel="preload" as="image" href="assets/islands/island-math-data-model.webp">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
@@ -2133,7 +2139,7 @@
         <div class="game-wrap">
           <div class="game-topbar">
             <div class="game-heading">
-              <h2 id="math-game-title">數學星 · 數與運算島</h2>
+              <h2 id="math-game-title">數學星 · 數算工坊島</h2>
               <span id="math-counter" class="game-counter">1 / 1</span>
             </div>
             <div class="filter-row">
@@ -2522,12 +2528,12 @@
       ];
 
       const MATH_ISLANDS = [
-        { key: "num-ops", name: "數與運算島", tag: "NumOps", emoji: "🔢", desc: "加減乘除・八達通與小數生活應用" },
-        { key: "frac-pct", name: "分數百分率島", tag: "Frac%", emoji: "🥧", desc: "分數認識・同分母加減與折扣" },
-        { key: "algebra", name: "代數探索島", tag: "Algebra", emoji: "🧩", desc: "圖形規律・未知數與簡易方程" },
-        { key: "measure", name: "度量衡島", tag: "Measure", emoji: "📏", desc: "鐘面時間・單位換算與圓周" },
-        { key: "shape-space", name: "圖形空間島", tag: "Shapes", emoji: "📐", desc: "平面特徵・周界與三角形面積" },
-        { key: "data-model", name: "數據統計島", tag: "Data", emoji: "📊", desc: "象形圖・棒形圖與平均數" }
+        { key: "num-ops", name: "數算工坊島", tag: "NumOps", emoji: "🔢", desc: "加減乘除・算盤齒輪與八達通生活應用", image: "assets/islands/island-math-num-ops.webp" },
+        { key: "frac-pct", name: "分小百島", tag: "Frac%", emoji: "🥧", desc: "分數認識・同分母加減與百分率折扣", image: "assets/islands/island-math-frac-pct.webp" },
+        { key: "algebra", name: "天平代數島", tag: "Algebra", emoji: "🧩", desc: "天平平衡・圖形規律與簡易方程", image: "assets/islands/island-math-algebra.webp" },
+        { key: "measure", name: "毛線度量島", tag: "Measure", emoji: "📏", desc: "鐘面時間・軟尺換算與圓周", image: "assets/islands/island-math-measure.webp" },
+        { key: "shape-space", name: "幾何拼砌島", tag: "Shapes", emoji: "📐", desc: "平面特徵・周界與三角形面積", image: "assets/islands/island-math-shape-space.webp" },
+        { key: "data-model", name: "數據建模島", tag: "Data", emoji: "📊", desc: "象形圖・棒形折線圖與平均數", image: "assets/islands/island-math-data-model.webp" }
       ];
 
       const DIAGRAM_LABELS = {
@@ -2896,8 +2902,8 @@
           const stat = (progress.islands && progress.islands[`math-${isl.key}`]) || { stars: 0, solved: 0 };
           return `
             <button class="island-card" type="button" data-open-math="${isl.key}">
-              <div class="math-card-art">
-                <span aria-hidden="true">${isl.emoji}</span>
+              <div class="island-card-media">
+                <img class="island-card-scene" src="${isl.image}" alt="${escapeHtml(isl.name)}微縮場景" loading="lazy">
                 <span class="island-card-badge">
                   <img src="assets/sprites/star-badge.png" alt="">
                   <span>${stat.stars}</span>
