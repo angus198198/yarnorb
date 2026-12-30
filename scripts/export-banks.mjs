@@ -342,9 +342,10 @@ async function fetchApprovedFromNeon(connectionString, subject) {
       FROM question_banks
       WHERE status = 'approved'
         AND island = ANY($1::text[])
+        AND subject = $2
       ORDER BY island ASC, tier ASC, id ASC
       `,
-      [cfg.islands]
+      [cfg.islands, subject]
     );
     return res.rows;
   } finally {

@@ -289,6 +289,7 @@ async function importIntoNeon(connectionString, rows) {
 
     const sql = `
       INSERT INTO question_banks (
+        subject,
         island,
         tier,
         grade,
@@ -301,12 +302,13 @@ async function importIntoNeon(connectionString, rows) {
         source_type,
         status
       )
-      VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9, $10, 'draft')
+      VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9, $10, $11, 'draft')
       ON CONFLICT (fingerprint) DO NOTHING
     `;
 
     for (const row of rows) {
       const res = await client.query(sql, [
+        row.subject || "english",
         row.island,
         row.tier,
         row.grade,
