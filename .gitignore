@@ -1,0 +1,5 @@
+.env
+.env.*
+node_modules/
+inputs/raw-scans/
+inputs/seed-batch.json

@@ -1,0 +1,23 @@
+{
+  "version": "1.0.0",
+  "source": "example-template",
+  "items": [
+    {
+      "id": "seed-tense-easy-001",
+      "island": "tense",
+      "tier": "easy",
+      "grade": "P1-P2",
+      "tense": "Present Continuous",
+      "clue": "Look!",
+      "sentence": "Look! The puppy ___ on the wool mat.",
+      "options": [
+        "is sleeping",
+        "sleeps",
+        "slept",
+        "will sleep"
+      ],
+      "answer": "is sleeping",
+      "tip": "見到 Look! 代表動作正在發生，用 am/is/are + -ing。"
+    }
+  ]
+}
