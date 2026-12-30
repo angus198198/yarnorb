@@ -15,12 +15,18 @@ const ROOT = path.resolve(__dirname, "..");
 const ENV_PATH = path.join(ROOT, ".env");
 const DEFAULT_INPUT_PATH = path.join(ROOT, "inputs", "seed-batch.json");
 
-const VALID_ISLANDS = new Set(["vocab", "phonics", "tense", "preposition", "grammar", "reading"]);
+const SUBJECT_ISLANDS = {
+  english: new Set(["vocab", "phonics", "tense", "preposition", "grammar", "reading"]),
+  math: new Set(["num-ops", "frac-pct", "algebra", "measure", "shape-space", "data-model"])
+};
+const VALID_SUBJECTS = new Set(Object.keys(SUBJECT_ISLANDS));
+const MCQ_ISLANDS = new Set(["tense", "preposition", "grammar", "reading", "num-ops", "frac-pct", "algebra", "measure", "shape-space", "data-model"]);
 const VALID_TIERS = new Set(["easy", "medium", "hard"]);
 
 function parseArgs(argv) {
   let dryRun = false;
   let filePath = DEFAULT_INPUT_PATH;
+  let defaultSubject = null;
 
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
@@ -30,12 +36,16 @@ function parseArgs(argv) {
       filePath = path.resolve(ROOT, argv[++i]);
     } else if (arg.startsWith("--file=")) {
       filePath = path.resolve(ROOT, arg.slice("--file=".length));
+    } else if (arg === "--subject" && argv[i + 1]) {
+      defaultSubject = argv[++i].trim().toLowerCase();
+    } else if (arg.startsWith("--subject=")) {
+      defaultSubject = arg.slice("--subject=".length).trim().toLowerCase();
     } else if (arg === "--help" || arg === "-h") {
-      console.log("Usage: node scripts/import-to-neon.mjs [--dry-run] [--file <path>]");
+      console.log("Usage: node scripts/import-to-neon.mjs [--dry-run] [--file <path>] [--subject <english|math>]");
       process.exit(0);
     }
   }
-  return { dryRun, filePath };
+  return { dryRun, filePath, defaultSubject };
 }
 
 // Lightweight .env parser (no external dotenv dependency required)
@@ -84,8 +94,27 @@ function extractAnswer(item) {
   return String(item?.answer ?? item?.word ?? "").trim();
 }
 
-function computeFingerprint({ island, tier, grade, stem, answer }) {
+function checkPiRedline(texts, label) {
+  const joined = texts.filter(Boolean).join(" ");
+  if (!/(π|\bpi\b|圓周率)/i.test(joined)) return null;
+  const assignRe = /(?:π|\bpi\b|圓周率)\s*(?:=|≈|為|取|:|is)?\s*(\d+(?:\.\d+|\/\d+)?)/gi;
+  let m;
+  while ((m = assignRe.exec(joined)) !== null) {
+    const val = m[1];
+    if (val !== "3.14" && val !== "22/7") {
+      return `${label}: invalid π value "${val}" (curriculum redline allows only 22/7 or 3.14).`;
+    }
+  }
+  if (/\b3\.14(?:1\d*|2\d*|9\d*)\b/.test(joined)) {
+    return `${label}: disallowed π approximation (only 22/7 or 3.14 allowed).`;
+  }
+  return null;
+}
+
+// Include subject (default 'english') so English and Math items never collide fingerprints
+function computeFingerprint({ subject = "english", island, tier, grade, stem, answer }) {
   const canonical = [
+    normalizeText(subject || "english"),
     normalizeText(island),
     normalizeText(tier),
     normalizeText(grade),
@@ -113,7 +142,7 @@ function readSeedItems(filePath) {
   throw new Error("Seed batch JSON must be an array (or an object containing an items array).");
 }
 
-function validateAndNormalize(items) {
+function validateAndNormalize(items, defaultSubject = null) {
   const errors = [];
   const rows = [];
   const seenFingerprints = new Set();
@@ -126,7 +155,25 @@ function validateAndNormalize(items) {
       return;
     }
 
+    // Curriculum / schema redline: question_banks forbids payload field
+    if (Object.prototype.hasOwnProperty.call(item, "payload") && item.payload !== undefined) {
+      errors.push(`${label}: forbidden "payload" field (not permitted in question_banks schema).`);
+      return;
+    }
+
+    const subject = String(item.subject ?? defaultSubject ?? "english").trim().toLowerCase();
+    if (!VALID_SUBJECTS.has(subject)) {
+      errors.push(`${label}: invalid subject "${subject}" (expected: ${Array.from(VALID_SUBJECTS).join(", ")}).`);
+      return;
+    }
+
     const island = String(item.island ?? "").trim().toLowerCase();
+    const allowedIslands = SUBJECT_ISLANDS[subject];
+    if (!allowedIslands.has(island)) {
+      errors.push(`${label}: invalid island "${item.island ?? ""}" for subject "${subject}" (expected: ${Array.from(allowedIslands).join(", ")}).`);
+      return;
+    }
+
     const tier = String(item.tier ?? "").trim().toLowerCase();
     const grade = String(item.grade ?? "").trim();
     const topicTag = String(
@@ -139,20 +186,17 @@ function validateAndNormalize(items) {
     ).trim();
     const stem = extractStem(item);
     const answer = extractAnswer(item);
-    const options = Array.isArray(item.options)
+    const rawOptions = Array.isArray(item.options)
       ? item.options
       : Array.isArray(item.options_json)
         ? item.options_json
         : null;
+    const options = rawOptions ? rawOptions.map((o) => String(o ?? "").trim()) : null;
     const explanationZh = (item.explanation_zh ?? item.tip) != null
       ? String(item.explanation_zh ?? item.tip).trim()
       : null;
-    const sourceType = String(item.source_type ?? "seed-batch").trim();
+    const sourceType = String(item.source_type ?? (subject === "math" ? "math-seed" : "seed-batch")).trim();
 
-    if (!VALID_ISLANDS.has(island)) {
-      errors.push(`${label}: invalid island "${item.island ?? ""}" (expected one of: ${Array.from(VALID_ISLANDS).join(", ")}).`);
-      return;
-    }
     if (!VALID_TIERS.has(tier)) {
       errors.push(`${label}: invalid tier "${item.tier ?? ""}" (expected one of: ${Array.from(VALID_TIERS).join(", ")}).`);
       return;
@@ -170,7 +214,26 @@ function validateAndNormalize(items) {
       return;
     }
 
-    const fingerprint = computeFingerprint({ island, tier, grade, stem, answer });
+    // MCQ redline: answer must be present in options
+    if (MCQ_ISLANDS.has(island) || Array.isArray(options)) {
+      if (!Array.isArray(options) || options.length === 0) {
+        errors.push(`${label} (${subject}/${island}/${tier}): MCQ item missing options array.`);
+        return;
+      }
+      if (!options.includes(answer)) {
+        errors.push(`${label} (${subject}/${island}/${tier}): answer "${answer}" is not in options.`);
+        return;
+      }
+    }
+
+    // Curriculum π redline: only 22/7 or 3.14 allowed
+    const piErr = checkPiRedline([stem, ...(options || []), answer, explanationZh], label);
+    if (piErr) {
+      errors.push(piErr);
+      return;
+    }
+
+    const fingerprint = computeFingerprint({ subject, island, tier, grade, stem, answer });
     if (seenFingerprints.has(fingerprint)) {
       duplicateInBatch += 1;
     } else {
@@ -178,6 +241,7 @@ function validateAndNormalize(items) {
     }
 
     rows.push({
+      subject,
       island,
       tier,
       grade,
@@ -186,7 +250,7 @@ function validateAndNormalize(items) {
       options,
       answer,
       explanationZh,
-      sourceType: sourceType || "seed-batch",
+      sourceType: sourceType || (subject === "math" ? "math-seed" : "seed-batch"),
       fingerprint
     });
   });
@@ -273,7 +337,7 @@ async function importIntoNeon(connectionString, rows) {
 }
 
 async function main() {
-  const { dryRun, filePath } = parseArgs(process.argv.slice(2));
+  const { dryRun, filePath, defaultSubject } = parseArgs(process.argv.slice(2));
   const envLoaded = loadDotEnv(ENV_PATH);
   const databaseUrl = (process.env.DATABASE_URL || "").trim();
 
@@ -283,7 +347,7 @@ async function main() {
   }
 
   const rawItems = readSeedItems(filePath);
-  const { rows, uniqueFingerprints, duplicateInBatch, errors } = validateAndNormalize(rawItems);
+  const { rows, uniqueFingerprints, duplicateInBatch, errors } = validateAndNormalize(rawItems, defaultSubject);
 
   if (errors.length > 0) {
     console.error(`Validation failed with ${errors.length} error(s):`);
@@ -307,6 +371,7 @@ async function main() {
         uniqueFingerprints,
         duplicateInBatch,
         sampleFingerprints: rows.slice(0, 3).map((r) => ({
+          subject: r.subject,
           island: r.island,
           tier: r.tier,
           grade: r.grade,

@@ -3,3 +3,4 @@
 node_modules/
 inputs/raw-scans/
 inputs/seed-batch.json
+inputs/math-seed-batch.json
