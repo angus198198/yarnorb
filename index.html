@@ -362,6 +362,78 @@
       cursor: pointer;
     }
 
+    /* ---------- Math Planet v1 ---------- */
+    .planet-halo-math {
+      background: radial-gradient(circle, rgba(138, 210, 224, 0.72) 0%, rgba(98, 177, 188, 0.22) 56%, transparent 74%);
+    }
+
+    .planet-node-math-active .planet-img {
+      filter: drop-shadow(0 14px 22px rgba(51, 114, 123, 0.32));
+    }
+
+    .planet-node-math-active:hover .planet-img {
+      transform: scale(1.07) rotate(-2deg);
+    }
+
+    .planet-node-math-active:active .planet-img {
+      transform: scale(0.95) rotate(1deg);
+    }
+
+    .planet-node-math-active .planet-label {
+      background: linear-gradient(180deg, #e7f6f9 0%, #c9e8ee 100%);
+      border-color: #6ab0bc;
+    }
+
+    .planet-node-math-active .planet-label-meta {
+      color: #2f6c75;
+    }
+
+    .math-card-art {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 3.1rem;
+      background: linear-gradient(135deg, #d7edf2 0%, #f5ebd4 100%);
+      border-bottom: 2.5px dashed rgba(77, 57, 42, 0.14);
+    }
+
+    .math-stem-box {
+      font-family: var(--font-body);
+      font-size: clamp(1.08rem, 2.5vw, 1.38rem);
+      font-weight: 700;
+      line-height: 1.6;
+      color: var(--yarn-brown);
+      background: #fffdf7;
+      border: 2.5px dashed rgba(77, 57, 42, 0.22);
+      border-radius: 20px;
+      padding: 18px 20px;
+      margin: 12px 0 14px;
+      text-align: center;
+    }
+
+    .math-switch-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: center;
+    }
+
+    .math-diagram-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: #e7f6f9;
+      border: 2px solid #8fc7d1;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #2c6770;
+    }
+
     /* ---------- Buttons ---------- */
     .btn-yarn {
       display: inline-flex;
@@ -1933,15 +2005,16 @@
 
           <div class="galaxy-header">
             <h1 id="galaxy-heading" class="galaxy-title">歡迎來到 YarnOrb 學習星系</h1>
-            <p class="galaxy-subtitle">輕點發光嘅彩虹毛線球，出發探索英文星 6 大手作島嶼！</p>
+            <p class="galaxy-subtitle">輕點發光嘅英文星或數學星，出發探索手作學習島嶼！</p>
           </div>
 
           <div class="planet-orbit">
-            <button id="planet-math" class="planet-node planet-node-math planet-node-locked" type="button" data-locked-name="數學星">
-              <img class="planet-img" src="assets/galaxy/planet-math-locked.png" alt="數學星（尚未開放）">
+            <button id="planet-math" class="planet-node planet-node-math planet-node-math-active" type="button" aria-label="進入數學星">
+              <span class="planet-halo planet-halo-math" aria-hidden="true"></span>
+              <img class="planet-img" src="assets/galaxy/planet-math-locked.png" alt="數學星（開放探索）">
               <span class="planet-label">
-                <span class="planet-label-main">數學星</span>
-                <span class="planet-label-meta">🔒 編織中</span>
+                <span class="planet-label-main">數學星 Math ›</span>
+                <span id="math-planet-meta" class="planet-label-meta">6 大島嶼開放中</span>
               </span>
             </button>
 
@@ -2006,6 +2079,67 @@
         </div>
 
         <div id="island-grid" class="island-grid"></div>
+      </section>
+
+      <!-- ==================== Layer 2: Math Planet Hub ==================== -->
+      <section id="view-math-hub" class="view" aria-labelledby="math-hub-heading">
+        <div class="hub-hero">
+          <div class="hub-hero-left">
+            <img class="hub-planet-thumb" src="assets/galaxy/planet-math-locked.png" alt="數學星">
+            <div>
+              <h2 id="math-hub-heading" class="hub-title">數學星 · 6 大探索島嶼</h2>
+              <p class="hub-desc">揀好難度，再點入島嶼挑戰香港生活數學題。</p>
+            </div>
+          </div>
+
+          <div class="filter-row">
+            <div class="segmented-group" role="group" aria-label="數學難度選擇">
+              <button class="seg-btn" type="button" data-math-tier="easy">初階 P1-P2</button>
+              <button class="seg-btn" type="button" data-math-tier="medium">進階 P3-P4</button>
+              <button class="seg-btn" type="button" data-math-tier="hard">挑戰 P5-P6</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="math-island-grid" class="island-grid"></div>
+      </section>
+
+      <!-- ==================== Layer 3: Math Quiz View ==================== -->
+      <section id="view-island-math" class="view" aria-label="數學星作答遊戲">
+        <div class="game-wrap">
+          <div class="game-topbar">
+            <div class="game-heading">
+              <h2 id="math-game-title">數學星 · 數與運算島</h2>
+              <span id="math-counter" class="game-counter">1 / 1</span>
+            </div>
+            <div class="filter-row">
+              <span id="math-grade-pill" class="pill-tag">P1-P2</span>
+              <button id="math-next-top" class="btn-yarn btn-yarn-sm" type="button">換一題 ↻</button>
+            </div>
+          </div>
+
+          <div class="felt-panel" style="padding:12px 16px;">
+            <div id="math-island-switcher" class="math-switch-strip" role="tablist" aria-label="切換數學島嶼"></div>
+            <div class="math-switch-strip" style="margin-top:8px;">
+              <div class="segmented-group" role="group" aria-label="切換數學程度">
+                <button class="seg-btn" type="button" data-math-tier="easy">初階 P1-P2</button>
+                <button class="seg-btn" type="button" data-math-tier="medium">進階 P3-P4</button>
+                <button class="seg-btn" type="button" data-math-tier="hard">挑戰 P5-P6</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="felt-panel">
+            <div style="display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap;">
+              <span id="math-topic-pill" class="pill-tag">主題</span>
+              <span id="math-diagram-pill" class="math-diagram-badge" style="display:none;"></span>
+              <button id="math-reset-seen-btn" class="btn-yarn btn-yarn-sm" type="button" style="display:none;">重置本組紀錄 ↻</button>
+            </div>
+            <div id="math-stem" class="math-stem-box">載入中...</div>
+            <div id="math-options" class="options-grid"></div>
+            <div id="math-result"></div>
+          </div>
+        </div>
       </section>
 
       <!-- ==================== Layer 3: Vocab Island ==================== -->
@@ -2363,6 +2497,27 @@
         }
       ];
 
+      const MATH_ISLANDS = [
+        { key: "num-ops", name: "數與運算島", tag: "NumOps", emoji: "🔢", desc: "加減乘除・八達通與小數生活應用" },
+        { key: "frac-pct", name: "分數百分率島", tag: "Frac%", emoji: "🥧", desc: "分數認識・同分母加減與折扣" },
+        { key: "algebra", name: "代數探索島", tag: "Algebra", emoji: "🧩", desc: "圖形規律・未知數與簡易方程" },
+        { key: "measure", name: "度量衡島", tag: "Measure", emoji: "📏", desc: "鐘面時間・單位換算與圓周" },
+        { key: "shape-space", name: "圖形空間島", tag: "Shapes", emoji: "📐", desc: "平面特徵・周界與三角形面積" },
+        { key: "data-model", name: "數據統計島", tag: "Data", emoji: "📊", desc: "象形圖・棒形圖與平均數" }
+      ];
+
+      const DIAGRAM_LABELS = {
+        clock: "🕒 鐘面圖題型",
+        ruler: "📏 量度尺題型",
+        circle: "⭕ 圓形圖題型",
+        polygon: "🔷 多邊形題型",
+        rectangle: "▭ 長方形題型",
+        triangle: "△ 三角形題型",
+        pictogram: "⭐ 象形圖題型",
+        "bar-chart": "📊 棒形圖題型",
+        "line-graph": "📈 折線圖題型"
+      };
+
       const CATEGORY_LABELS = {
         ALL: "全部",
         jobs: "職業",
@@ -2398,6 +2553,14 @@
       let selectedGrade = "ALL";
       let selectedTier = "easy";
       let selectedCategory = "ALL";
+      let selectedMathIsland = "num-ops";
+      let selectedMathTier = "easy";
+      let mathPool = [];
+      let mathIndex = 0;
+      let mathAnswered = null;
+      let mathSolved = false;
+      let mathTotal = 0;
+      let mathLoadSeq = 0;
       let lastLives = 7;
       let toastTimer = null;
       const activeShardTotals = {};
@@ -2488,18 +2651,28 @@
           ? "view-galaxy"
           : viewKey === "english-hub"
             ? "view-english-hub"
-            : `view-island-${viewKey}`);
+            : viewKey === "math-hub"
+              ? "view-math-hub"
+              : `view-island-${viewKey}`);
         if (target) target.classList.add("active");
 
         const backBtn = $("btn-back");
         backBtn.style.display = viewKey === "galaxy" ? "none" : "inline-flex";
 
         if (window.LPBGM && typeof window.LPBGM.setScene === "function") {
-          window.LPBGM.setScene(viewKey === "galaxy" || viewKey === "english-hub" ? "galaxy" : "island");
+          window.LPBGM.setScene(
+            viewKey === "galaxy" || viewKey === "english-hub" || viewKey === "math-hub"
+              ? "galaxy"
+              : "island"
+          );
         }
 
         if (viewKey === "english-hub") {
           renderEnglishHub();
+        } else if (viewKey === "math-hub") {
+          renderMathHub();
+        } else if (viewKey === "math") {
+          startMathGame(selectedMathIsland, selectedMathTier);
         } else if (viewKey === "vocab") {
           startVocabGame();
         } else if (viewKey === "phonics") {
@@ -2532,13 +2705,22 @@
           : `任務 ${q.completed}/${q.goal}`;
         questEl.classList.toggle("hud-quest-done", !!q.rewardClaimed);
 
-        let totalSolved = 0;
+        let engSolved = 0;
+        let mathSolvedCount = 0;
         Object.keys(p.islands || {}).forEach((k) => {
-          totalSolved += (p.islands[k] && p.islands[k].solved) || 0;
+          const s = (p.islands[k] && p.islands[k].solved) || 0;
+          if (k.startsWith("math-")) mathSolvedCount += s;
+          else engSolved += s;
         });
-        $("english-planet-meta").textContent = totalSolved > 0
-          ? `已完成 ${totalSolved} 題・繼續探索`
+        $("english-planet-meta").textContent = engSolved > 0
+          ? `已完成 ${engSolved} 題・繼續探索`
           : "6 大島嶼開放中";
+        const mathMetaEl = $("math-planet-meta");
+        if (mathMetaEl) {
+          mathMetaEl.textContent = mathSolvedCount > 0
+            ? `已完成 ${mathSolvedCount} 題・繼續探索`
+            : "6 大島嶼開放中";
+        }
 
         $("galaxy-tip-title").textContent = q.rewardClaimed ? "今日任務達標！" : "每日任務獎勵";
         $("galaxy-tip-text").textContent = q.rewardClaimed
@@ -2597,6 +2779,213 @@
         grid.querySelectorAll("[data-open-island]").forEach((btn) => {
           btn.addEventListener("click", () => navigate(btn.getAttribute("data-open-island")));
         });
+      }
+
+      /* ---------- Layer 2 & 3: Math Planet Hub & Quiz ---------- */
+      function syncMathTierButtons() {
+        document.querySelectorAll("[data-math-tier]").forEach((btn) => {
+          btn.classList.toggle("active", btn.getAttribute("data-math-tier") === selectedMathTier);
+        });
+      }
+
+      function renderMathHub() {
+        syncMathTierButtons();
+        const progress = window.LPStorage.getProgressState();
+        const grid = $("math-island-grid");
+        if (!grid) return;
+        grid.innerHTML = MATH_ISLANDS.map((isl) => {
+          const stat = (progress.islands && progress.islands[`math-${isl.key}`]) || { stars: 0, solved: 0 };
+          return `
+            <button class="island-card" type="button" data-open-math="${isl.key}">
+              <div class="math-card-art">
+                <span aria-hidden="true">${isl.emoji}</span>
+                <span class="island-card-badge">
+                  <img src="assets/sprites/star-badge.png" alt="">
+                  <span>${stat.stars}</span>
+                </span>
+              </div>
+              <div class="island-card-body">
+                <div class="island-card-title">
+                  <span>${escapeHtml(isl.name)}</span>
+                  <span class="island-card-tag">${escapeHtml(isl.tag)}</span>
+                </div>
+                <div class="island-card-desc">${escapeHtml(isl.desc)}</div>
+                <div class="island-card-foot">
+                  <span>已完成 ${stat.solved} 題</span>
+                  <span>進入島嶼 ›</span>
+                </div>
+              </div>
+            </button>
+          `;
+        }).join("");
+
+        grid.querySelectorAll("[data-open-math]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            selectedMathIsland = btn.getAttribute("data-open-math");
+            navigate("math");
+          });
+        });
+      }
+
+      function renderMathIslandSwitcher() {
+        const box = $("math-island-switcher");
+        if (!box) return;
+        box.innerHTML = MATH_ISLANDS.map((isl) => {
+          const active = isl.key === selectedMathIsland;
+          return `<button type="button" role="tab" aria-selected="${active ? "true" : "false"}" class="seg-btn ${active ? "active" : ""}" data-switch-math="${isl.key}">${isl.emoji} ${escapeHtml(isl.name)}</button>`;
+        }).join("");
+
+        box.querySelectorAll("[data-switch-math]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const nextKey = btn.getAttribute("data-switch-math");
+            if (nextKey === selectedMathIsland) return;
+            selectedMathIsland = nextKey;
+            startMathGame(selectedMathIsland, selectedMathTier);
+          });
+        });
+      }
+
+      async function startMathGame(islandKey, tierKey) {
+        selectedMathIsland = islandKey || selectedMathIsland || "num-ops";
+        selectedMathTier = tierKey || selectedMathTier || "easy";
+        const seq = ++mathLoadSeq;
+
+        syncMathTierButtons();
+        renderMathIslandSwitcher();
+
+        const islMeta = MATH_ISLANDS.find((x) => x.key === selectedMathIsland) || MATH_ISLANDS[0];
+        $("math-game-title").textContent = `數學星 · ${islMeta.name}`;
+        $("math-grade-pill").textContent = selectedMathTier === "easy"
+          ? "初階 · P1-P2"
+          : selectedMathTier === "medium"
+            ? "進階 · P3-P4"
+            : "挑戰 · P5-P6";
+        $("math-stem").textContent = "載入題目中...";
+        $("math-options").innerHTML = "";
+        $("math-topic-pill").textContent = islMeta.tag;
+        $("math-diagram-pill").style.display = "none";
+        $("math-reset-seen-btn").style.display = "none";
+        renderResultBanner("math-result", null);
+
+        if (!window.LPBankLoader) {
+          $("math-stem").textContent = "未能載入題庫模組（LPBankLoader）。";
+          return;
+        }
+
+        const res = await window.LPBankLoader.loadBank(selectedMathIsland, selectedMathTier, "math");
+        if (seq !== mathLoadSeq) return; // stale async load guard
+
+        if (res.fallback || !res.items.length) {
+          mathPool = [];
+          mathTotal = 0;
+          $("math-counter").textContent = "0 / 0";
+          $("math-stem").textContent = "此島嶼／程度暫時未有已發布題目。";
+          return;
+        }
+
+        const ordered = window.LPBankLoader.orderUnseenFirst(
+          selectedMathIsland,
+          selectedMathTier,
+          res.items,
+          "math"
+        );
+        mathPool = ordered.ordered;
+        mathIndex = 0;
+        mathTotal = res.items.length;
+        mathAnswered = null;
+        mathSolved = false;
+        renderMathState();
+      }
+
+      function renderMathState() {
+        const islMeta = MATH_ISLANDS.find((x) => x.key === selectedMathIsland) || MATH_ISLANDS[0];
+        $("math-game-title").textContent = `數學星 · ${islMeta.name}`;
+        if (!mathPool.length) {
+          $("math-counter").textContent = "0 / 0";
+          $("math-options").innerHTML = "";
+          return;
+        }
+
+        const q = mathPool[mathIndex];
+        const prog = window.LPBankLoader
+          ? window.LPBankLoader.getProgress(selectedMathIsland, selectedMathTier, mathTotal, "math")
+          : { seen: 0, total: mathTotal };
+        $("math-counter").textContent = `${mathIndex + 1} / ${mathTotal} · 已做 ${prog.seen}/${prog.total}`;
+        $("math-grade-pill").textContent = `${TIER_LABELS[selectedMathTier] || selectedMathTier} · ${q.grade || ""}`.trim();
+        $("math-topic-pill").textContent = q.topic_tag || islMeta.name;
+
+        const diagEl = $("math-diagram-pill");
+        if (q.diagram_type) {
+          diagEl.textContent = DIAGRAM_LABELS[q.diagram_type] || `📐 ${q.diagram_type}`;
+          diagEl.style.display = "inline-flex";
+        } else {
+          diagEl.style.display = "none";
+        }
+
+        const resetBtn = $("math-reset-seen-btn");
+        resetBtn.style.display = prog.total > 0 && prog.seen >= prog.total ? "inline-flex" : "none";
+
+        $("math-stem").textContent = q.stem || "";
+
+        const opts = Array.isArray(q.options) ? q.options : [];
+        $("math-options").innerHTML = opts.map((opt) => {
+          let cls = "";
+          if (mathAnswered !== null) {
+            if (opt === q.answer && mathSolved) cls = "is-correct";
+            else if (opt === mathAnswered && opt !== q.answer) cls = "is-wrong";
+          }
+          return `<button type="button" class="option-btn ${cls}" data-math-opt="${escapeHtml(opt)}" ${mathSolved ? "disabled" : ""}>${escapeHtml(opt)}</button>`;
+        }).join("");
+
+        $("math-options").querySelectorAll("[data-math-opt]").forEach((btn) => {
+          btn.addEventListener("click", () => handleMathAnswer(btn.getAttribute("data-math-opt")));
+        });
+
+        if (mathSolved) {
+          renderResultBanner("math-result", {
+            type: "success",
+            title: "答啱啦！+12 粒毛線星 ✨",
+            sub: q.explanation_zh || q.tip || "",
+            nextLabel: mathPool.length > 1 ? "下一題 ›" : "再試一次 ↻",
+            onNext: () => {
+              if (mathPool.length > 1) {
+                mathIndex = (mathIndex + 1) % mathPool.length;
+                mathAnswered = null;
+                mathSolved = false;
+                renderMathState();
+              } else {
+                mathAnswered = null;
+                mathSolved = false;
+                showToast("本組只有 1 條題目，可點「重置本組紀錄」或切換其他島嶼／程度！");
+                renderMathState();
+              }
+            }
+          });
+        } else if (mathAnswered !== null) {
+          renderResultBanner("math-result", {
+            type: "fail",
+            title: "唔啱喎，再計一次！",
+            sub: q.explanation_zh || q.tip || ""
+          });
+        } else {
+          renderResultBanner("math-result", null);
+        }
+      }
+
+      function handleMathAnswer(opt) {
+        if (!mathPool.length || mathSolved) return;
+        const q = mathPool[mathIndex];
+        const islMeta = MATH_ISLANDS.find((x) => x.key === selectedMathIsland) || MATH_ISLANDS[0];
+        mathAnswered = opt;
+        if (opt === q.answer) {
+          mathSolved = true;
+          window.LPStorage.recordIslandSolve(`math-${selectedMathIsland}`, 12);
+          if (window.LPBankLoader && q.id) {
+            window.LPBankLoader.markSeen(selectedMathIsland, selectedMathTier, q.id, "math");
+          }
+          celebrate(`數學星 · ${islMeta.name}`, q.topic_tag || q.grade || "", 12);
+        }
+        renderMathState();
       }
 
       /* ---------- Helper: Result Banner ---------- */
@@ -3129,10 +3518,15 @@
         const p = window.LPStorage.getProgressState();
         const list = window.LPStorage.getHistoryList();
 
-        $("modal-progress-grid").innerHTML = ISLANDS.map((isl) => {
+        const engCells = ISLANDS.map((isl) => {
           const stat = (p.islands && p.islands[isl.key]) || { stars: 0, solved: 0 };
-          return `<div class="progress-mini-cell">${escapeHtml(isl.name)}：⭐ ${stat.stars}（${stat.solved} 題）</div>`;
-        }).join("");
+          return `<div class="progress-mini-cell">英 · ${escapeHtml(isl.name)}：⭐ ${stat.stars}（${stat.solved} 題）</div>`;
+        });
+        const mathCells = MATH_ISLANDS.map((isl) => {
+          const stat = (p.islands && p.islands[`math-${isl.key}`]) || { stars: 0, solved: 0 };
+          return `<div class="progress-mini-cell">數 · ${escapeHtml(isl.name)}：⭐ ${stat.stars}（${stat.solved} 題）</div>`;
+        });
+        $("modal-progress-grid").innerHTML = engCells.concat(mathCells).join("");
 
         $("modal-history-list").innerHTML = list.length
           ? list.slice(0, 15).map((item) => `
@@ -3141,22 +3535,25 @@
                 <span style="color:var(--yarn-gold-dark);">+${item.stars} ⭐</span>
               </div>
             `).join("")
-          : `<div style="text-align:center; padding:16px; font-weight:700; color:var(--yarn-brown-soft);">暫時仲未有紀錄，快去英文星冒險啦！</div>`;
+          : `<div style="text-align:center; padding:16px; font-weight:700; color:var(--yarn-brown-soft);">暫時仲未有紀錄，快去英文星或數學星冒險啦！</div>`;
       }
 
       /* ---------- Event Wiring ---------- */
       $("btn-home").addEventListener("click", () => navigate("galaxy"));
       $("btn-back").addEventListener("click", () => {
-        navigate(currentView === "english-hub" ? "galaxy" : "english-hub");
+        if (currentView === "math") navigate("math-hub");
+        else if (currentView === "math-hub" || currentView === "english-hub") navigate("galaxy");
+        else navigate("english-hub");
       });
 
       $("planet-english").addEventListener("click", () => navigate("english-hub"));
+      $("planet-math").addEventListener("click", () => navigate("math-hub"));
       document.querySelectorAll(".planet-node-locked").forEach((btn) => {
         btn.addEventListener("click", () => {
           btn.classList.remove("shake");
           void btn.offsetWidth;
           btn.classList.add("shake");
-          showToast(`${btn.getAttribute("data-locked-name")}正在努力編織中，先玩英文星啦 🧶`);
+          showToast(`${btn.getAttribute("data-locked-name")}正在努力編織中，先玩英文星或數學星啦 🧶`);
         });
       });
 
@@ -3171,6 +3568,33 @@
           selectedTier = btn.getAttribute("data-tier");
           syncFilterButtons();
         });
+      });
+      document.querySelectorAll("[data-math-tier]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          selectedMathTier = btn.getAttribute("data-math-tier");
+          syncMathTierButtons();
+          if (currentView === "math") {
+            startMathGame(selectedMathIsland, selectedMathTier);
+          }
+        });
+      });
+      $("math-next-top").addEventListener("click", () => {
+        if (!mathPool.length) return;
+        if (mathPool.length > 1) {
+          mathIndex = (mathIndex + 1) % mathPool.length;
+        } else {
+          showToast("本組只有 1 條題目，可點「重置本組紀錄」或切換其他島嶼／程度！");
+        }
+        mathAnswered = null;
+        mathSolved = false;
+        renderMathState();
+      });
+      $("math-reset-seen-btn").addEventListener("click", () => {
+        if (window.LPBankLoader) {
+          window.LPBankLoader.clearSeen(selectedMathIsland, selectedMathTier, "math");
+        }
+        showToast("已重置本組數學紀錄，重新出發！🎉");
+        startMathGame(selectedMathIsland, selectedMathTier);
       });
 
       /* Speak & Next buttons */
@@ -3244,6 +3668,8 @@
         }
         refreshHud(false);
         if (currentView === "english-hub") renderEnglishHub();
+        if (currentView === "math-hub") renderMathHub();
+        if (currentView === "math") startMathGame(selectedMathIsland, selectedMathTier);
         closeModal("modal-account");
       });
 
@@ -3251,6 +3677,8 @@
         window.LPStorage.clearAccountSession();
         refreshHud(false);
         if (currentView === "english-hub") renderEnglishHub();
+        if (currentView === "math-hub") renderMathHub();
+        if (currentView === "math") startMathGame(selectedMathIsland, selectedMathTier);
         showToast("已返回訪客模式");
         closeModal("modal-account");
       });
@@ -3260,6 +3688,8 @@
         if (window.LPBankLoader) window.LPBankLoader.clearAllSeenForCurrentAccount();
         refreshHud(false);
         if (currentView === "english-hub") renderEnglishHub();
+        if (currentView === "math-hub") renderMathHub();
+        if (currentView === "math") startMathGame(selectedMathIsland, selectedMathTier);
         showToast("已清除目前分桶嘅進度、紀錄與已做題目");
         closeModal("modal-account");
       });
@@ -3353,6 +3783,7 @@
       /* Init */
       refreshHud(false);
       syncFilterButtons();
+      syncMathTierButtons();
       syncBgmUI();
     })();
   </script>

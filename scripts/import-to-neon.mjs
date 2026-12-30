@@ -196,6 +196,9 @@ function validateAndNormalize(items, defaultSubject = null) {
       ? String(item.explanation_zh ?? item.tip).trim()
       : null;
     const sourceType = String(item.source_type ?? (subject === "math" ? "math-seed" : "seed-batch")).trim();
+    const diagramType = item.diagram_type != null && String(item.diagram_type).trim()
+      ? String(item.diagram_type).trim()
+      : null;
 
     if (!VALID_TIERS.has(tier)) {
       errors.push(`${label}: invalid tier "${item.tier ?? ""}" (expected one of: ${Array.from(VALID_TIERS).join(", ")}).`);
@@ -251,6 +254,7 @@ function validateAndNormalize(items, defaultSubject = null) {
       answer,
       explanationZh,
       sourceType: sourceType || (subject === "math" ? "math-seed" : "seed-batch"),
+      diagramType,
       fingerprint
     });
   });
@@ -285,29 +289,63 @@ async function importIntoNeon(connectionString, rows) {
   let skipped = 0;
 
   try {
+    // Auto-detect optional diagram_type column so script works before and after ALTER TABLE
+    const colCheck = await client.query(`
+      SELECT 1
+      FROM information_schema.columns
+      WHERE table_schema = 'public'
+        AND table_name = 'question_banks'
+        AND column_name = 'diagram_type'
+      LIMIT 1
+    `);
+    const hasDiagramCol = colCheck.rowCount > 0;
+    if (!hasDiagramCol && rows.some((r) => r.diagramType)) {
+      console.warn('[import-to-neon] Note: column "diagram_type" not found in question_banks; skipping diagram_type until ALTER TABLE is run.');
+    }
+
     await client.query("BEGIN");
 
-    const sql = `
-      INSERT INTO question_banks (
-        subject,
-        island,
-        tier,
-        grade,
-        topic_tag,
-        stem,
-        options_json,
-        answer,
-        explanation_zh,
-        fingerprint,
-        source_type,
-        status
-      )
-      VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9, $10, $11, 'draft')
-      ON CONFLICT (fingerprint) DO NOTHING
-    `;
+    const sql = hasDiagramCol
+      ? `
+        INSERT INTO question_banks (
+          subject,
+          island,
+          tier,
+          grade,
+          topic_tag,
+          stem,
+          options_json,
+          answer,
+          explanation_zh,
+          fingerprint,
+          source_type,
+          diagram_type,
+          status
+        )
+        VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9, $10, $11, $12, 'draft')
+        ON CONFLICT (fingerprint) DO NOTHING
+      `
+      : `
+        INSERT INTO question_banks (
+          subject,
+          island,
+          tier,
+          grade,
+          topic_tag,
+          stem,
+          options_json,
+          answer,
+          explanation_zh,
+          fingerprint,
+          source_type,
+          status
+        )
+        VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9, $10, $11, 'draft')
+        ON CONFLICT (fingerprint) DO NOTHING
+      `;
 
     for (const row of rows) {
-      const res = await client.query(sql, [
+      const params = [
         row.subject || "english",
         row.island,
         row.tier,
@@ -319,13 +357,15 @@ async function importIntoNeon(connectionString, rows) {
         row.explanationZh,
         row.fingerprint,
         row.sourceType
-      ]);
+      ];
+      if (hasDiagramCol) params.push(row.diagramType);
+      const res = await client.query(sql, params);
       if (res.rowCount > 0) inserted += 1;
       else skipped += 1;
     }
 
     await client.query("COMMIT");
-    return { inserted, skipped };
+    return { inserted, skipped, hasDiagramCol };
   } catch (err) {
     try {
       await client.query("ROLLBACK");
