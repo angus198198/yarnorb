@@ -440,12 +440,17 @@
       color: #2c6770;
     }
 
-    /* ---------- Galaxy Planet Centering Transition ---------- */
+    /* ---------- Galaxy Planet Centering & Swap Transition ---------- */
     #view-galaxy.is-transitioning .planet-node {
       animation: none !important;
       pointer-events: none;
       will-change: transform, opacity;
-      transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1), opacity 600ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #view-galaxy.is-transitioning .planet-node.is-dimmed-planet {
+      transition: transform 620ms cubic-bezier(0.22, 1, 0.36, 1), opacity 620ms cubic-bezier(0.22, 1, 0.36, 1);
+      opacity: 0.32;
+      transform: scale(0.86);
     }
 
     #view-galaxy.is-transitioning .planet-node-hint-card {
@@ -459,9 +464,8 @@
       z-index: 20;
     }
 
-    #view-galaxy.is-transitioning .planet-node.is-dimmed-planet {
-      opacity: 0.32;
-      transform: scale(0.86);
+    #view-galaxy.is-transitioning .planet-node.is-swapping-planet {
+      z-index: 5;
     }
 
     /* ---------- Buttons ---------- */
@@ -2676,20 +2680,43 @@
       /* ---------- View Navigation ---------- */
       let isPlanetTransitioning = false;
       let planetTransitionTimer = null;
+      let activePlanetAnimations = [];
 
       function resetGalaxyPlanets() {
         if (planetTransitionTimer) {
           clearTimeout(planetTransitionTimer);
           planetTransitionTimer = null;
         }
+        activePlanetAnimations.forEach((anim) => {
+          try { anim.cancel(); } catch (e) {}
+        });
+        activePlanetAnimations = [];
         isPlanetTransitioning = false;
         const galaxyEl = $("view-galaxy");
         if (!galaxyEl) return;
         galaxyEl.classList.remove("is-transitioning");
         galaxyEl.querySelectorAll(".planet-node").forEach((node) => {
-          node.classList.remove("is-selected-planet", "is-dimmed-planet");
+          node.classList.remove("is-selected-planet", "is-swapping-planet", "is-dimmed-planet");
           node.style.transform = "";
           node.style.opacity = "";
+          const img = node.querySelector(".planet-img");
+          if (img) img.style.transform = "";
+        });
+      }
+
+      function buildArcKeyframes(sx, sy, ex, ey, cx, cy, startScale, endScale, startOpacity, endOpacity) {
+        // Quadratic Bezier curve sampled smoothly at 0%, 25%, 50%, 75%, 100%
+        const stops = [0, 0.25, 0.5, 0.75, 1];
+        return stops.map((t) => {
+          const u = 1 - t;
+          const x = u * u * sx + 2 * u * t * cx + t * t * ex;
+          const y = u * u * sy + 2 * u * t * cy + t * t * ey;
+          const sc = startScale + (endScale - startScale) * t;
+          const op = startOpacity + (endOpacity - startOpacity) * t;
+          return {
+            transform: `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${sc.toFixed(3)})`,
+            opacity: Number(op.toFixed(3))
+          };
         });
       }
 
@@ -2697,17 +2724,19 @@
         if (!planetBtn || isPlanetTransitioning) return;
         const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         const galaxyEl = $("view-galaxy");
-        if (reduceMotion || !galaxyEl) {
+        if (reduceMotion || !galaxyEl || typeof planetBtn.animate !== "function") {
           resetGalaxyPlanets();
           navigate(targetView);
           return;
         }
 
         isPlanetTransitioning = true;
+        const centerPlanet = $("planet-english");
+        const shouldSwap = centerPlanet && centerPlanet !== planetBtn;
         const nodes = Array.from(galaxyEl.querySelectorAll(".planet-node"));
         const startTransforms = nodes.map((n) => getComputedStyle(n).transform);
 
-        // Pin current animated frame so transition starts smoothly from exact visual position
+        // Pin current animated frame before cancelling keyframe float animation
         nodes.forEach((n, idx) => {
           if (startTransforms[idx] && startTransforms[idx] !== "none") {
             n.style.transform = startTransforms[idx];
@@ -2717,33 +2746,110 @@
         galaxyEl.classList.add("is-transitioning");
         void galaxyEl.offsetWidth;
 
-        // Compute resting center delta relative to #view-galaxy
-        const prevTransform = planetBtn.style.transform;
-        planetBtn.style.transform = "none";
+        // Parse current start translate offset of each node so jump-free arcs begin smoothly
+        const parseXY = (tr) => {
+          if (!tr || tr === "none") return { x: 0, y: 0 };
+          const m = tr.match(/matrix\(([^)]+)\)/);
+          if (!m) return { x: 0, y: 0 };
+          const parts = m[1].split(",").map(Number);
+          return { x: parts[4] || 0, y: parts[5] || 0 };
+        };
+
+        const selIdx = nodes.indexOf(planetBtn);
+        const ctrIdx = centerPlanet ? nodes.indexOf(centerPlanet) : -1;
+        const selStart = parseXY(startTransforms[selIdx]);
+        const ctrStart = ctrIdx >= 0 ? parseXY(startTransforms[ctrIdx]) : { x: 0, y: 0 };
+
+        // Measure resting centers without inline transforms
+        const prevTransforms = nodes.map((n) => n.style.transform);
+        nodes.forEach((n) => { n.style.transform = "none"; });
         const gRect = galaxyEl.getBoundingClientRect();
         const pRect = planetBtn.getBoundingClientRect();
-        const dx = (gRect.left + gRect.width / 2) - (pRect.left + pRect.width / 2);
-        const dy = (gRect.top + gRect.height / 2) - (pRect.top + pRect.height / 2);
-        planetBtn.style.transform = prevTransform;
-        void planetBtn.offsetWidth;
+        const cRect = centerPlanet ? centerPlanet.getBoundingClientRect() : pRect;
+        nodes.forEach((n, idx) => { n.style.transform = prevTransforms[idx]; });
 
-        requestAnimationFrame(() => {
-          nodes.forEach((n) => {
-            if (n === planetBtn) {
-              n.classList.add("is-selected-planet");
-              n.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(1.16)`;
-            } else {
-              n.classList.add("is-dimmed-planet");
-              n.style.transform = "";
-            }
-          });
+        const gCx = gRect.left + gRect.width / 2;
+        const gCy = gRect.top + gRect.height / 2;
+        const pCx = pRect.left + pRect.width / 2;
+        const pCy = pRect.top + pRect.height / 2;
+        const cCx = cRect.left + cRect.width / 2;
+        const cCy = cRect.top + cRect.height / 2;
+
+        // Selected planet glides into #view-galaxy center
+        const sEndX = gCx - pCx;
+        const sEndY = gCy - pCy;
+        const dist = Math.hypot(sEndX - selStart.x, sEndY - selStart.y);
+        const nx = dist > 1 ? -(sEndY - selStart.y) / dist : 0;
+        const ny = dist > 1 ? (sEndX - selStart.x) / dist : 0;
+        const arc = shouldSwap ? Math.min(84, Math.max(36, dist * 0.26)) : 0;
+
+        const duration = 640;
+        const timing = { duration, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" };
+
+        nodes.forEach((n) => {
+          if (n === planetBtn) {
+            n.classList.add("is-selected-planet");
+          } else if (shouldSwap && n === centerPlanet) {
+            n.classList.add("is-swapping-planet");
+          } else {
+            n.classList.add("is-dimmed-planet");
+            n.style.transform = "";
+          }
         });
+
+        // Clear pinned inline transforms right as WAAPI takes over
+        planetBtn.style.transform = "";
+        const selCtrlX = (selStart.x + sEndX) / 2 + nx * arc;
+        const selCtrlY = (selStart.y + sEndY) / 2 + ny * arc;
+        activePlanetAnimations.push(
+          planetBtn.animate(
+            buildArcKeyframes(selStart.x, selStart.y, sEndX, sEndY, selCtrlX, selCtrlY, 1, 1.16, 1, 1),
+            timing
+          )
+        );
+        const selImg = planetBtn.querySelector(".planet-img");
+        if (selImg) {
+          activePlanetAnimations.push(
+            selImg.animate(
+              [{ transform: "rotate(0deg)" }, { transform: "rotate(18deg)" }],
+              timing
+            )
+          );
+        }
+
+        // Center planet swings out along opposite orbital arc to selected planet's original spot
+        if (shouldSwap && centerPlanet) {
+          centerPlanet.style.transform = "";
+          const cEndX = pCx - cCx;
+          const cEndY = pCy - cCy;
+          const cDist = Math.hypot(cEndX - ctrStart.x, cEndY - ctrStart.y);
+          const cArc = Math.min(84, Math.max(36, cDist * 0.26));
+          const cCtrlX = (ctrStart.x + cEndX) / 2 - nx * cArc;
+          const cCtrlY = (ctrStart.y + cEndY) / 2 - ny * cArc;
+          const swapScale = Math.min(0.76, Math.max(0.56, pRect.width / Math.max(1, cRect.width)));
+
+          activePlanetAnimations.push(
+            centerPlanet.animate(
+              buildArcKeyframes(ctrStart.x, ctrStart.y, cEndX, cEndY, cCtrlX, cCtrlY, 1, swapScale, 1, 0.72),
+              timing
+            )
+          );
+          const ctrImg = centerPlanet.querySelector(".planet-img");
+          if (ctrImg) {
+            activePlanetAnimations.push(
+              ctrImg.animate(
+                [{ transform: "rotate(0deg)" }, { transform: "rotate(-18deg)" }],
+                timing
+              )
+            );
+          }
+        }
 
         planetTransitionTimer = setTimeout(() => {
           planetTransitionTimer = null;
           navigate(targetView);
           resetGalaxyPlanets();
-        }, 600);
+        }, duration + 10);
       }
 
       function navigate(viewKey) {
