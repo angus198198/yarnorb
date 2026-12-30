@@ -335,6 +335,33 @@
       box-shadow: 0 0 0 3px rgba(240, 184, 62, 0.36);
     }
 
+    .bgm-pill {
+      gap: 5px;
+    }
+
+    .bgm-pill.is-on {
+      background: #fff5d8;
+      border-color: rgba(199, 141, 28, 0.42);
+    }
+
+    .bgm-pill.is-playing .bgm-icon {
+      display: inline-block;
+      animation: yarn-float-slow 1.6s ease-in-out infinite;
+    }
+
+    .bgm-settings-box {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 2.5px dashed rgba(77, 57, 42, 0.16);
+    }
+
+    .bgm-slider {
+      width: 100%;
+      accent-color: var(--yarn-gold-dark);
+      margin-top: 6px;
+      cursor: pointer;
+    }
+
     /* ---------- Buttons ---------- */
     .btn-yarn {
       display: inline-flex;
@@ -1885,6 +1912,11 @@
           <span id="hud-stars-count">0</span>
         </button>
 
+        <button id="btn-bgm" class="hud-pill hud-pill-btn bgm-pill is-on" type="button" data-bgm-control="1" aria-pressed="true" aria-label="開關兒歌背景音樂" title="開關兒歌背景音樂">
+          <span id="hud-bgm-icon" class="bgm-icon" aria-hidden="true">🎵</span>
+          <span id="hud-bgm-label">音樂</span>
+        </button>
+
         <button id="btn-account" class="hud-pill hud-pill-btn" type="button" aria-label="小探險家帳戶設定">
           <span aria-hidden="true">🧶</span>
           <span id="hud-user-name">小探險家</span>
@@ -2241,6 +2273,22 @@
         <button id="btn-acct-guest" class="btn-yarn" type="button">返回訪客</button>
         <button id="btn-acct-clear" class="btn-yarn btn-yarn-sm" type="button" style="margin-left:auto; color:var(--yarn-coral-dark);">清除此分桶紀錄</button>
       </div>
+
+      <div class="bgm-settings-box" data-bgm-control="1">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+          <strong style="font-size:0.9rem;">🎵 兒歌背景音樂</strong>
+          <span id="bgm-now-playing" class="pill-tag">自動切換</span>
+        </div>
+        <div class="segmented-group" role="group" aria-label="背景音樂曲目" style="margin-top:8px;">
+          <button class="seg-btn" type="button" data-bgm-mode="auto">自動切換</button>
+          <button class="seg-btn" type="button" data-bgm-mode="galaxy">星系搖籃曲</button>
+          <button class="seg-btn" type="button" data-bgm-mode="island">彩虹跳跳歌</button>
+        </div>
+        <label style="display:block; font-size:0.82rem; font-weight:700; margin-top:10px; color:var(--yarn-brown-soft);">
+          音量：<span id="bgm-vol-text">35%</span>（朗讀英文時會自動調細聲）
+          <input id="bgm-volume-slider" class="bgm-slider" type="range" min="0" max="100" value="35">
+        </label>
+      </div>
     </div>
   </div>
 
@@ -2256,6 +2304,7 @@
   <script src="js/storage.js"></script>
   <script src="js/bank-loader.js"></script>
   <script src="js/speech.js"></script>
+  <script src="js/bgm.js"></script>
   <script src="js/game-vocab-hangman.js"></script>
   <script src="js/game-phonics-syllable.js"></script>
   <script src="js/game-tense.js"></script>
@@ -2444,6 +2493,10 @@
 
         const backBtn = $("btn-back");
         backBtn.style.display = viewKey === "galaxy" ? "none" : "inline-flex";
+
+        if (window.LPBGM && typeof window.LPBGM.setScene === "function") {
+          window.LPBGM.setScene(viewKey === "galaxy" || viewKey === "english-hub" ? "galaxy" : "island");
+        }
 
         if (viewKey === "english-hub") {
           renderEnglishHub();
@@ -3249,9 +3302,58 @@
         }
       });
 
+      /* ---------- Nursery-Rhyme BGM Controls ---------- */
+      function syncBgmUI() {
+        if (!window.LPBGM) return;
+        const st = window.LPBGM.getState();
+        const btn = $("btn-bgm");
+        if (btn) {
+          btn.classList.toggle("is-on", !!st.enabled);
+          btn.classList.toggle("is-playing", !!(st.enabled && st.playing));
+          btn.setAttribute("aria-pressed", st.enabled ? "true" : "false");
+          $("hud-bgm-icon").textContent = st.enabled ? "🎵" : "🔇";
+          $("hud-bgm-label").textContent = st.enabled ? "音樂" : "靜音";
+        }
+        const nowEl = $("bgm-now-playing");
+        if (nowEl) {
+          nowEl.textContent = st.enabled ? `${st.trackLabel}${st.playing ? " ♫" : ""}` : "已靜音";
+        }
+        const slider = $("bgm-volume-slider");
+        const volText = $("bgm-vol-text");
+        if (slider && volText) {
+          const pct = Math.round((st.volume || 0) * 100);
+          slider.value = String(pct);
+          volText.textContent = `${pct}%`;
+        }
+        document.querySelectorAll("[data-bgm-mode]").forEach((mBtn) => {
+          mBtn.classList.toggle("active", mBtn.getAttribute("data-bgm-mode") === st.mode);
+        });
+      }
+
+      if (window.LPBGM) {
+        window.LPBGM.onChange(syncBgmUI);
+        $("btn-bgm").addEventListener("click", () => {
+          const on = window.LPBGM.toggle();
+          showToast(on ? "🎵 已開啟兒歌背景音樂" : "🔇 已靜音背景音樂");
+          syncBgmUI();
+        });
+        document.querySelectorAll("[data-bgm-mode]").forEach((mBtn) => {
+          mBtn.addEventListener("click", () => {
+            window.LPBGM.setMode(mBtn.getAttribute("data-bgm-mode"));
+            syncBgmUI();
+          });
+        });
+        $("bgm-volume-slider").addEventListener("input", (e) => {
+          const pct = Number(e.target.value);
+          $("bgm-vol-text").textContent = `${pct}%`;
+          window.LPBGM.setVolume(pct / 100);
+        });
+      }
+
       /* Init */
       refreshHud(false);
       syncFilterButtons();
+      syncBgmUI();
     })();
   </script>
 </body>
