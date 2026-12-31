@@ -1400,6 +1400,26 @@
       max-width: 92%;
     }
 
+    .phonics-audio-btns {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .phonics-audio-btns .btn-yarn-sm {
+      white-space: nowrap;
+    }
+
+    .phonics-audio-btns .btn-yarn-teal.btn-yarn-sm {
+      box-shadow: 0 3px 0 var(--yarn-teal-dark);
+    }
+
+    .phonics-audio-btns .btn-yarn-primary.btn-yarn-sm {
+      box-shadow: 0 3px 0 var(--yarn-gold-dark);
+    }
+
     .syllable-slots-row,
     .syllable-bank-row {
       display: flex;
@@ -1971,9 +1991,16 @@
         padding: 14px 14px;
       }
       .phonics-stage-prompt {
-        padding: 7px 12px;
-        gap: 8px;
+        padding: 8px 12px;
+        gap: 6px 10px;
         bottom: 8px;
+        max-width: 94%;
+        width: max-content;
+      }
+      .phonics-audio-btns {
+        flex-wrap: nowrap;
+        gap: 6px;
+        width: 100%;
       }
       .reading-stage-card {
         position: static;
@@ -2262,7 +2289,10 @@
                 <div id="phonics-zh" class="vocab-zh" style="font-size:1.2rem;">載入中</div>
                 <span id="phonics-grade" class="pill-tag" style="margin-top:2px;">P1-P2</span>
               </div>
-              <button id="phonics-speak-btn" class="btn-yarn btn-yarn-teal btn-yarn-sm" type="button">🔊 聽讀音</button>
+              <div class="phonics-audio-btns">
+                <button id="phonics-speak-btn" class="btn-yarn btn-yarn-teal btn-yarn-sm" type="button">🔊 聽讀音</button>
+                <button id="phonics-slow-btn" class="btn-yarn btn-yarn-primary btn-yarn-sm" type="button" title="慢速讀音（0.55×）" aria-label="慢速聽讀音">🐢 慢速讀</button>
+              </div>
             </div>
           </div>
 
@@ -3859,6 +3889,10 @@
       $("phonics-speak-btn").addEventListener("click", () => {
         const st = phonicsEngine.getState();
         if (st && st.word) window.LPSpeech.speakWord(st.word, 0.9);
+      });
+      $("phonics-slow-btn").addEventListener("click", () => {
+        const st = phonicsEngine.getState();
+        if (st && st.word) window.LPSpeech.speakWord(st.word, 0.55);
       });
       $("phonics-next-top").addEventListener("click", () => renderPhonicsState(phonicsEngine.next(selectedTier)));
 
