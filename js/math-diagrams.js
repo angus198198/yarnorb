@@ -6,6 +6,8 @@
  *     patterns, bar models, number sequences, classic word-problem cards, & balance scales
  *   - measure (毛線度量島): analog clocks, rulers, circles/semicircles, measuring jugs,
  *     scales, timelines, speed roads, & fish tank capacity diagrams
+ *   - data-model (數據建模島): pictographs, bar & grouped bar charts, tally charts,
+ *     line charts, pie charts (% & angles), average bars, & weighted mean cards
  *
  * Zero external requests, zero database changes, and never leaks the final answer.
  */
@@ -1898,11 +1900,472 @@
     return "";
   }
 
+  /* ---------- Data-Model Island SVG Renderers (Pictograph, Bar, Grouped, Tally, Line, Pie, Avg, Weighted) ---------- */
+
+  const CHART_COLORS = [
+    { fill: C.tealFill, stroke: C.tealStroke, solid: "#56a8b4" },
+    { fill: C.goldFill, stroke: C.goldStroke, solid: "#e8b647" },
+    { fill: C.mintFill, stroke: C.mintStroke, solid: "#7ab06f" },
+    { fill: C.coralSoft, stroke: C.coral, solid: "#df7e67" }
+  ];
+
+  function drawStarIcon(cx, cy, r = 8) {
+    const pts = [];
+    for (let i = 0; i < 10; i += 1) {
+      const ang = (Math.PI / 5) * i - Math.PI / 2;
+      const rad = i % 2 === 0 ? r : r * 0.48;
+      pts.push(`${(cx + Math.cos(ang) * rad).toFixed(1)},${(cy + Math.sin(ang) * rad).toFixed(1)}`);
+    }
+    return `<polygon points="${pts.join(" ")}" fill="${C.goldFill}" stroke="${C.goldStroke}" stroke-width="1.3" stroke-linejoin="round"/>`;
+  }
+
+  function svgPictograph({ rows, useStar = true, keyText = "⭐ = 1 位", titleText = "象形圖" }) {
+    const n = rows.length;
+    const rowH = n >= 4 ? 29 : 34;
+    const startY = n >= 4 ? 42 : 48;
+    let inner = "";
+    if (titleText) inner += lbl(180, 21, titleText, { size: 12.2, fill: C.textSoft });
+
+    rows.forEach((r, idx) => {
+      const cy = startY + idx * rowH + rowH / 2;
+      inner += `<rect x="18" y="${cy - rowH / 2 + 2}" width="324" height="${rowH - 4}" rx="8" fill="${idx % 2 === 0 ? C.white : "#f8f2e4"}" stroke="${C.border}" stroke-width="1"/>`;
+      inner += lbl(84, cy, r.label, { size: r.label.length >= 4 ? 10.6 : 11.6, fill: C.text, anchor: "end" });
+      inner += `<line x1="92" y1="${cy - rowH / 2 + 4}" x2="92" y2="${cy + rowH / 2 - 4}" stroke="${C.border}" stroke-width="1.2"/>`;
+      const count = Math.min(9, Math.max(0, r.count));
+      for (let i = 0; i < count; i += 1) {
+        const ix = 109 + i * 24;
+        if (useStar) {
+          inner += drawStarIcon(ix, cy, 8.2);
+        } else {
+          inner += `<circle cx="${ix}" cy="${cy}" r="7.2" fill="${C.tealFill}" stroke="${C.tealStroke}" stroke-width="1.6"/>`;
+        }
+      }
+    });
+
+    // Legend pill bottom right
+    const ly = startY + n * rowH + 14;
+    inner += `<rect x="206" y="${ly - 11}" width="136" height="22" rx="11" fill="${C.goldFill}" stroke="${C.goldStroke}" stroke-width="1.5"/>`;
+    inner += lbl(274, ly, keyText, { size: 11, fill: C.text });
+
+    return wrapSvg(inner, 360, Math.max(186, ly + 22), "", "象形圖參考");
+  }
+
+  function svgBarChart({ bars, titleText = "棒形圖", targetLine = null, avgLine = null, targetLabel = "", avgLabel = "" }) {
+    const hasRef = targetLine != null || avgLine != null;
+    const x0 = 44;
+    const x1 = hasRef ? 276 : 336;
+    const yTop = 44;
+    const yBot = 148;
+    const chartH = yBot - yTop;
+    const maxValRaw = Math.max(
+      ...bars.map((b) => (b.value == null ? 0 : b.value)),
+      targetLine || 0,
+      avgLine || 0,
+      1
+    );
+    const maxVal = Math.ceil(maxValRaw * 1.16);
+    const yOf = (v) => yBot - (v / maxVal) * chartH;
+
+    let inner = "";
+    if (titleText) inner += lbl(180, 20, titleText, { size: 12.2, fill: C.textSoft });
+
+    // Horizontal dashed gridlines & Y ticks
+    for (let t = 0; t <= 2; t += 1) {
+      const val = Math.round((maxVal * t) / 2);
+      const gy = yOf(val);
+      inner += `<line x1="${x0}" y1="${gy.toFixed(1)}" x2="${x1}" y2="${gy.toFixed(1)}" stroke="${t === 0 ? C.tealStroke : C.grid}" stroke-width="${t === 0 ? 2 : 1.3}" ${t === 0 ? "" : `stroke-dasharray="4 3"`}/>`;
+      inner += lbl(x0 - 8, gy, String(val), { size: 10.2, fill: C.textSoft, anchor: "end" });
+    }
+    inner += `<line x1="${x0}" y1="${yTop - 4}" x2="${x0}" y2="${yBot}" stroke="${C.tealStroke}" stroke-width="2"/>`;
+
+    // Bars (shapes first, value labels deferred until after reference lines)
+    const n = bars.length;
+    const slotW = (x1 - x0 - 10) / n;
+    const barW = Math.min(44, slotW * 0.64);
+    const barLabels = [];
+    bars.forEach((b, idx) => {
+      const cx = x0 + 5 + (idx + 0.5) * slotW;
+      const col = CHART_COLORS[idx % CHART_COLORS.length];
+      if (b.missing) {
+        const mh = chartH * 0.52;
+        inner += `<rect x="${(cx - barW / 2).toFixed(1)}" y="${(yBot - mh).toFixed(1)}" width="${barW.toFixed(1)}" height="${mh.toFixed(1)}" rx="6" fill="${C.goldFill}" opacity="0.55" stroke="${C.coral}" stroke-width="2.2" stroke-dasharray="5 3"/>`;
+        barLabels.push(lbl(cx, yBot - mh / 2, "?", { size: 18, fill: C.coral }));
+      } else {
+        const topY = yOf(b.value);
+        const bh = Math.max(4, yBot - topY);
+        inner += `<rect x="${(cx - barW / 2).toFixed(1)}" y="${topY.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="6" fill="${col.fill}" stroke="${col.stroke}" stroke-width="2"/>`;
+        barLabels.push(lbl(cx, topY - 10, String(b.value), { size: 11, fill: col.stroke }));
+      }
+      inner += lbl(cx, yBot + 15, b.label, { size: b.label.length >= 4 ? 9.8 : 11, fill: C.text });
+    });
+
+    // Reference lines BEHIND value labels, badge parked cleanly in right gutter
+    if (targetLine != null) {
+      const ty = yOf(targetLine);
+      inner += `<line x1="${x0}" y1="${ty.toFixed(1)}" x2="${x1 + 4}" y2="${ty.toFixed(1)}" stroke="${C.coral}" stroke-width="2" stroke-dasharray="6 4"/>`;
+      inner += `<rect x="${x1 + 6}" y="${(ty - 10).toFixed(1)}" width="66" height="20" rx="10" fill="${C.coralSoft}" stroke="${C.coral}" stroke-width="1.4"/>`;
+      inner += lbl(x1 + 39, ty, targetLabel || `≥ ${targetLine}`, { size: 10, fill: C.coral });
+    }
+
+    if (avgLine != null) {
+      const ay = yOf(avgLine);
+      inner += `<line x1="${x0}" y1="${ay.toFixed(1)}" x2="${x1 + 4}" y2="${ay.toFixed(1)}" stroke="${C.goldStroke}" stroke-width="2.2" stroke-dasharray="6 4"/>`;
+      inner += `<rect x="${x1 + 6}" y="${(ay - 10).toFixed(1)}" width="66" height="20" rx="10" fill="${C.goldFill}" stroke="${C.goldStroke}" stroke-width="1.4"/>`;
+      inner += lbl(x1 + 39, ay, avgLabel || `平均 ${avgLine}`, { size: 10, fill: C.text });
+    }
+
+    // Crisp value labels always on top with halo stroke
+    inner += barLabels.join("");
+
+    return wrapSvg(inner, 360, 186, "", "棒形圖參考");
+  }
+
+  function svgGroupedBarChart({ groups, titleText = "複合棒形圖（甲班 vs 乙班）" }) {
+    const x0 = 44;
+    const x1 = 336;
+    const yTop = 50;
+    const yBot = 148;
+    const chartH = yBot - yTop;
+    const maxVal = Math.ceil(Math.max(...groups.flatMap((g) => [g.v1, g.v2]), 1) * 1.18);
+    const yOf = (v) => yBot - (v / maxVal) * chartH;
+
+    let inner = "";
+    if (titleText) inner += lbl(138, 21, titleText, { size: 11.6, fill: C.textSoft });
+    // Compact legend top-right
+    inner += `<rect x="242" y="13" width="12" height="12" rx="3" fill="${C.tealFill}" stroke="${C.tealStroke}" stroke-width="1.5"/>`;
+    inner += lbl(258, 19, "甲班", { size: 10.2, fill: C.tealStroke, anchor: "start" });
+    inner += `<rect x="292" y="13" width="12" height="12" rx="3" fill="${C.goldFill}" stroke="${C.goldStroke}" stroke-width="1.5"/>`;
+    inner += lbl(308, 19, "乙班", { size: 10.2, fill: C.goldStroke, anchor: "start" });
+
+    for (let t = 0; t <= 2; t += 1) {
+      const val = Math.round((maxVal * t) / 2);
+      const gy = yOf(val);
+      inner += `<line x1="${x0}" y1="${gy.toFixed(1)}" x2="${x1}" y2="${gy.toFixed(1)}" stroke="${t === 0 ? C.tealStroke : C.grid}" stroke-width="${t === 0 ? 2 : 1.3}" ${t === 0 ? "" : `stroke-dasharray="4 3"`}/>`;
+      inner += lbl(x0 - 7, gy, String(val), { size: 10, fill: C.textSoft, anchor: "end" });
+    }
+    inner += `<line x1="${x0}" y1="${yTop - 4}" x2="${x0}" y2="${yBot}" stroke="${C.tealStroke}" stroke-width="2"/>`;
+
+    const slotW = (x1 - x0 - 12) / groups.length;
+    const barW = 24;
+    groups.forEach((g, idx) => {
+      const cx = x0 + 6 + (idx + 0.5) * slotW;
+      const y1 = yOf(g.v1);
+      const y2 = yOf(g.v2);
+      inner += `<rect x="${(cx - barW - 2).toFixed(1)}" y="${y1.toFixed(1)}" width="${barW}" height="${(yBot - y1).toFixed(1)}" rx="5" fill="${C.tealFill}" stroke="${C.tealStroke}" stroke-width="1.9"/>`;
+      inner += lbl(cx - barW / 2 - 2, y1 - 9, String(g.v1), { size: 10.2, fill: C.tealStroke });
+      inner += `<rect x="${(cx + 2).toFixed(1)}" y="${y2.toFixed(1)}" width="${barW}" height="${(yBot - y2).toFixed(1)}" rx="5" fill="${C.goldFill}" stroke="${C.goldStroke}" stroke-width="1.9"/>`;
+      inner += lbl(cx + barW / 2 + 2, y2 - 9, String(g.v2), { size: 10.2, fill: C.goldStroke });
+      inner += lbl(cx, yBot + 15, g.label, { size: 11.2, fill: C.text });
+    });
+    return wrapSvg(inner, 360, 186, "", "複合棒形圖參考");
+  }
+
+  function svgLineChart({ labels, values, unit = "", titleText = "折線圖" }) {
+    const x0 = 48;
+    const x1 = 330;
+    const yTop = 48;
+    const yBot = 144;
+    const chartH = yBot - yTop;
+    const minV = Math.min(...values);
+    const maxV = Math.max(...values);
+    const pad = Math.max(2, Math.ceil((maxV - minV) * 0.25));
+    const yMin = Math.max(0, minV - pad);
+    const yMax = maxV + pad;
+    const span = Math.max(1, yMax - yMin);
+    const n = values.length;
+    const xOf = (i) => x0 + ((x1 - x0) * i) / Math.max(1, n - 1);
+    const yOf = (v) => yBot - ((v - yMin) / span) * chartH;
+
+    let inner = "";
+    if (titleText) inner += lbl(180, 21, titleText, { size: 12.2, fill: C.textSoft });
+
+    // Gridlines
+    for (let t = 0; t <= 2; t += 1) {
+      const val = Math.round(yMin + (span * t) / 2);
+      const gy = yOf(val);
+      inner += `<line x1="${x0 - 6}" y1="${gy.toFixed(1)}" x2="${x1 + 8}" y2="${gy.toFixed(1)}" stroke="${t === 0 ? C.tealStroke : C.grid}" stroke-width="${t === 0 ? 1.8 : 1.3}" ${t === 0 ? "" : `stroke-dasharray="4 3"`}/>`;
+      inner += lbl(x0 - 11, gy, String(val), { size: 10, fill: C.textSoft, anchor: "end" });
+    }
+
+    const pts = values.map((v, i) => [xOf(i), yOf(v)]);
+    const polyStr = pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+    const areaStr = `${pts[0][0].toFixed(1)},${yBot} ${polyStr} ${pts[n - 1][0].toFixed(1)},${yBot}`;
+    inner += `<polygon points="${areaStr}" fill="${C.tealFill}" opacity="0.5"/>`;
+    inner += `<polyline points="${polyStr}" fill="none" stroke="${C.coral}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
+
+    pts.forEach(([x, y], i) => {
+      inner += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5.5" fill="${C.white}" stroke="${C.coral}" stroke-width="2.6"/>`;
+      inner += lbl(x.toFixed(1), (y - 13).toFixed(1), `${values[i]}${unit === "°C" ? "°" : ""}`, { size: 10.6, fill: C.text });
+      inner += lbl(x.toFixed(1), yBot + 16, labels[i], { size: 11, fill: C.textSoft });
+    });
+
+    return wrapSvg(inner, 360, 184, "", "折線圖參考");
+  }
+
+  function svgPieChart({ slices, totalText = "", isAngle = false, titleText = "圓形圖" }) {
+    const cx = 108;
+    const cy = 102;
+    const r = 60;
+    const sum = slices.reduce((s, x) => s + x.value, 0) || 1;
+    let angle = -Math.PI / 2;
+    let inner = "";
+    if (titleText) inner += lbl(180, 21, titleText, { size: 12.2, fill: C.textSoft });
+
+    slices.forEach((sl, idx) => {
+      const col = CHART_COLORS[idx % CHART_COLORS.length];
+      const frac = sl.value / sum;
+      const sweep = frac * Math.PI * 2;
+      const x1 = cx + Math.cos(angle) * r;
+      const y1 = cy + Math.sin(angle) * r;
+      const endAng = angle + sweep;
+      const x2 = cx + Math.cos(endAng) * r;
+      const y2 = cy + Math.sin(endAng) * r;
+      const large = sweep > Math.PI ? 1 : 0;
+      const d = `M ${cx} ${cy} L ${x1.toFixed(1)} ${y1.toFixed(1)} A ${r} ${r} 0 ${large} 1 ${x2.toFixed(1)} ${y2.toFixed(1)} Z`;
+      inner += `<path d="${d}" fill="${col.solid}" stroke="${C.white}" stroke-width="2.4" stroke-linejoin="round"/>`;
+      angle = endAng;
+    });
+
+    // Crisp outer ring
+    inner += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${C.textSoft}" stroke-width="1.4" opacity="0.5"/>`;
+
+    // Right legend cards (zero slice text collision!)
+    const lx = 194;
+    const ly0 = 52;
+    slices.forEach((sl, idx) => {
+      const col = CHART_COLORS[idx % CHART_COLORS.length];
+      const y = ly0 + idx * 27;
+      inner += `<rect x="${lx}" y="${y - 10}" width="144" height="22" rx="8" fill="${C.white}" stroke="${C.border}" stroke-width="1.2"/>`;
+      inner += `<circle cx="${lx + 12}" cy="${y + 1}" r="5.5" fill="${col.solid}"/>`;
+      inner += lbl(lx + 24, y + 1, sl.label, { size: sl.label.length >= 4 ? 10.6 : 11.4, fill: C.text, anchor: "start" });
+      inner += lbl(lx + 136, y + 1, `${sl.value}${isAngle ? "°" : "%"}`, { size: 11.4, fill: col.stroke, anchor: "end" });
+    });
+
+    if (totalText) {
+      inner += `<rect x="44" y="166" width="128" height="22" rx="11" fill="${C.goldFill}" stroke="${C.goldStroke}" stroke-width="1.5"/>`;
+      inner += lbl(108, 177, totalText, { size: 11, fill: C.text });
+    }
+    return wrapSvg(inner, 360, 196, "", "圓形圖參考");
+  }
+
+  function drawZhengTally(x, y, strokes = 5) {
+    // Authentic Hong Kong '正' tally stroke order (up to 5 strokes)
+    const segs = [
+      `M ${x} ${y} L ${x + 18} ${y}`,           // 1: top horizontal
+      `M ${x + 9} ${y} L ${x + 9} ${y + 16}`,  // 2: middle vertical
+      `M ${x + 9} ${y + 8} L ${x + 17} ${y + 8}`, // 3: mid right horizontal
+      `M ${x + 3} ${y + 7} L ${x + 3} ${y + 16}`, // 4: left vertical
+      `M ${x - 1} ${y + 16} L ${x + 19} ${y + 16}` // 5: bottom horizontal
+    ];
+    return segs.slice(0, strokes).map((d) => `<path d="${d}" fill="none" stroke="${C.coral}" stroke-width="2.4" stroke-linecap="round"/>`).join("");
+  }
+
+  function svgTallyCard({ rows, titleText = "「正」字記數統計（每個正字 = 5 票）" }) {
+    let inner = "";
+    if (titleText) inner += lbl(180, 22, titleText, { size: 12, fill: C.textSoft });
+
+    rows.forEach((r, idx) => {
+      const y = 48 + idx * 38;
+      inner += `<rect x="26" y="${y}" width="308" height="32" rx="10" fill="${idx % 2 === 0 ? C.white : "#f8f2e4"}" stroke="${C.border}" stroke-width="1.4"/>`;
+      inner += lbl(96, y + 16, r.label, { size: 12, fill: C.text, anchor: "end" });
+      inner += `<line x1="108" y1="${y + 5}" x2="108" y2="${y + 27}" stroke="${C.border}" stroke-width="1.4"/>`;
+      const full = Math.floor(r.value / 5);
+      const rem = r.value % 5;
+      let tx = 122;
+      for (let f = 0; f < full; f += 1) {
+        inner += drawZhengTally(tx, y + 8, 5);
+        tx += 28;
+      }
+      if (rem > 0) inner += drawZhengTally(tx, y + 8, rem);
+    });
+
+    inner += lbl(180, 172, "數一數完整「正」字（×5）再加餘下筆劃", { size: 11, fill: C.textSoft });
+    return wrapSvg(inner, 360, 188, "", "正字記數參考圖");
+  }
+
+  function svgWeightedAvg({ n1, a1, n2, a2, unitLabel }) {
+    let inner = "";
+    inner += lbl(180, 22, "加權平均：先計兩組總和，再除總人數！", { size: 12, fill: C.textSoft });
+
+    // Group A card
+    inner += `<rect x="24" y="44" width="146" height="88" rx="14" fill="${C.tealFill}" stroke="${C.tealStroke}" stroke-width="2.2"/>`;
+    inner += lbl(97, 66, "甲組", { size: 13.5, fill: C.tealStroke });
+    inner += lbl(97, 92, `${n1} 位同學`, { size: 13, fill: C.text });
+    inner += lbl(97, 114, `平均 ${a1} ${unitLabel}`, { size: 12.5, fill: C.tealStroke });
+
+    // Group B card
+    inner += `<rect x="190" y="44" width="146" height="88" rx="14" fill="${C.goldFill}" stroke="${C.goldStroke}" stroke-width="2.2"/>`;
+    inner += lbl(263, 66, "乙組", { size: 13.5, fill: C.goldStroke });
+    inner += lbl(263, 92, `${n2} 位同學`, { size: 13, fill: C.text });
+    inner += lbl(263, 114, `平均 ${a2} ${unitLabel}`, { size: 12.5, fill: C.goldStroke });
+
+    inner += `<rect x="44" y="146" width="272" height="26" rx="13" fill="${C.coralSoft}" stroke="${C.coral}" stroke-width="1.6"/>`;
+    inner += lbl(180, 159, "⚠️ 人數唔同，唔可以直接 (甲 + 乙) ÷ 2！", { size: 11, fill: C.coral });
+    return wrapSvg(inner, 360, 188, "", "加權平均參考圖");
+  }
+
+  function parseColonPairs(s) {
+    const m = s.match(/[：:]([^。]+)/);
+    if (!m) return [];
+    return [...m[1].matchAll(/([^\s、：:]+)\s+(\d+)/g)].map((x) => ({ label: x[1], value: Number(x[2]) }));
+  }
+
+  function buildDataModelSvg(q) {
+    const stem = String(q.stem || "");
+    const tag = String(q.topic_tag || "");
+
+    /* --- 1. Pictographs (1-to-1 and scaled) --- */
+    if (["象形圖閱讀", "象形圖合計", "象形圖相差", "象形圖（以一當多）"].includes(tag)) {
+      const useStar = stem.includes("粒星");
+      const scaleM = stem.match(/代表 (\d+)\s*(位同學|本|球)/);
+      const scale = scaleM ? scaleM[1] : "1";
+      const unitS = stem.includes("位同學") ? "位" : (stem.includes("本") ? "本" : "球");
+      const keyIcon = useStar ? "⭐" : "●";
+      // Handle seed format ("喜歡搭渡輪有 5 粒星、搭電車有 8 粒星、搭巴士有 6 粒星")
+      let rows = [];
+      const seedMatches = [...stem.matchAll(/(?:喜歡)?搭?([^、：:有]+?)有\s*(\d+)\s*(?:粒星|個圓點|個圖案)/g)];
+      if (seedMatches.length >= 2 && !stem.includes("：蘋果") && stem.includes("喜歡")) {
+        rows = seedMatches.map((m) => ({ label: m[1].trim(), count: Number(m[2]) }));
+      }
+      if (rows.length < 2) {
+        rows = parseColonPairs(stem).map((p) => ({ label: p.label, count: p.value }));
+      }
+      if (rows.length >= 2) {
+        return svgPictograph({
+          rows,
+          useStar,
+          keyText: `${keyIcon} = ${scale} ${unitS}`,
+          titleText: Number(scale) > 1 ? `象形圖（注意：1 個圖案 = ${scale} ${unitS}！）` : "象形圖（數一數每行圖案）"
+        });
+      }
+    }
+
+    /* --- 2. Tally Charts --- */
+    if (tag === "正字記數統計") {
+      const single = stem.match(/「([^」]+)」有 (\d+) 個完整「正」字加 (\d+) 劃/);
+      if (single) {
+        return svgTallyCard({
+          rows: [{ label: single[1], value: Number(single[2]) * 5 + Number(single[3]) }],
+          titleText: "「正」字記數：數一數有幾多票"
+        });
+      }
+      const pairs = parseColonPairs(stem);
+      if (pairs.length >= 2) {
+        return svgTallyCard({ rows: pairs });
+      }
+    }
+
+    /* --- 3. Grouped Bar Charts --- */
+    if (tag === "複合棒形圖") {
+      const groups = [...stem.matchAll(/([^\s、：:（]+)（甲班 (\d+)、乙班 (\d+)）/g)].map((m) => ({
+        label: m[1],
+        v1: Number(m[2]),
+        v2: Number(m[3])
+      }));
+      if (groups.length >= 2) {
+        return svgGroupedBarChart({ groups });
+      }
+    }
+
+    /* --- 4. Simple & Medium Bar Charts / Tables --- */
+    if (["簡易棒形圖閱讀", "簡單數表比較", "棒形圖與相差", "棒形圖合計與推算", "頻數統計與比較"].includes(tag)) {
+      let pairs = parseColonPairs(stem);
+      if (pairs.length < 2 && stem.includes("英文書") && stem.includes("中文書")) {
+        const em = stem.match(/英文書\s*(\d+)/);
+        const cm = stem.match(/中文書\s*(\d+)/);
+        if (em && cm) pairs = [{ label: "英文書", value: Number(em[1]) }, { label: "中文書", value: Number(cm[1]) }];
+      }
+      if (pairs.length >= 2) {
+        const thrM = stem.match(/超過 (\d+) 本/);
+        return svgBarChart({
+          bars: pairs,
+          titleText: tag === "簡單數表比較" ? "每日閱讀量棒形圖" : (thrM ? `比較邊幾日 ≥ ${thrM[1]} 本` : "棒形圖數據對照"),
+          targetLine: thrM ? Number(thrM[1]) : null,
+          targetLabel: thrM ? `≥ ${thrM[1]} 本` : ""
+        });
+      }
+    }
+
+    /* --- 5. Line Charts --- */
+    if (tag === "折線圖讀數" || tag === "折線圖趨勢與變化") {
+      const pts = [...stem.matchAll(/(8時|9時|10時|11時|12時|1月|2月|3月|4月|5月)\s+(\d+)/g)];
+      if (pts.length >= 3) {
+        return svgLineChart({
+          labels: pts.map((p) => p[1]),
+          values: pts.map((p) => Number(p[2])),
+          unit: stem.includes("°C") ? "°C" : "",
+          titleText: tag === "折線圖趨勢與變化" ? "觀察邊一段斜度最陡（升得最多）" : "折線圖數值變化"
+        });
+      }
+    }
+
+    /* --- 6. Pie Charts (% and angles) --- */
+    if (tag === "圓形圖（百分數）" || tag === "圓形圖（角度／分數）") {
+      const isAngle = tag.includes("角度");
+      const pairs = parseColonPairs(stem);
+      const totM = stem.match(/(\d+)\s*(位同學|本|球)/);
+      if (pairs.length >= 3) {
+        return svgPieChart({
+          slices: pairs,
+          isAngle,
+          totalText: totM ? `總數 ${totM[1]} ${totM[2] === "位同學" ? "位" : totM[2]}` : "",
+          titleText: isAngle ? "圓形圖（成個圓 = 360°）" : "圓形圖（全部 = 100%）"
+        });
+      }
+    }
+
+    /* --- 7. Average & Missing-Value Average --- */
+    if (tag === "平均數") {
+      const nums = [...stem.matchAll(/(\d+)/g)].map((m) => Number(m[1]));
+      const vals = nums.slice(1);
+      if (vals.length >= 3) {
+        const bars = vals.map((v, i) => ({ label: `第${i + 1}項`, value: v }));
+        return svgBarChart({ bars, titleText: `共 ${vals.length} 項：平均 = 總和 ÷ ${vals.length}` });
+      }
+    }
+
+    if (tag === "已知平均數反求缺失值") {
+      const nums = [...stem.matchAll(/(\d+)/g)].map((m) => Number(m[1]));
+      if (nums.length >= 6) {
+        const mean = nums[1];
+        const bars = [
+          { label: "第1次", value: nums[3] },
+          { label: "第2次", value: nums[4] },
+          { label: "第3次", value: nums[5] },
+          { label: "第4次", missing: true }
+        ];
+        return svgBarChart({
+          bars,
+          avgLine: mean,
+          avgLabel: `平均 ${mean}`,
+          titleText: `已知平均 ${mean} 分，求第 4 次（?）`
+        });
+      }
+    }
+
+    /* --- 8. Weighted Average --- */
+    if (tag === "加權平均與分組統計") {
+      const nums = [...stem.matchAll(/(\d+)/g)].map((m) => Number(m[1]));
+      if (nums.length >= 4) {
+        return svgWeightedAvg({
+          n1: nums[0],
+          a1: nums[1],
+          n2: nums[2],
+          a2: nums[3],
+          unitLabel: stem.includes("公斤") ? "kg" : "分"
+        });
+      }
+    }
+
+    return "";
+  }
+
   /* ---------- Main Dispatcher ---------- */
   function buildSvgForQuestion(q) {
     if (!q) return "";
     if (q.island === "algebra") return buildAlgebraSvg(q);
     if (q.island === "measure") return buildMeasureSvg(q);
+    if (q.island === "data-model") return buildDataModelSvg(q);
     if (q.island !== "shape-space") return "";
     const stem = String(q.stem || "");
     const tag = String(q.topic_tag || "");
