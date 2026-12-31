@@ -4,6 +4,8 @@
  *   - shape-space (幾何拼砌島): area, perimeter, composite & grid-reshape diagrams
  *   - algebra (天平代數島): function machines, I/O tables, matchstick/dot growth
  *     patterns, bar models, number sequences, classic word-problem cards, & balance scales
+ *   - measure (毛線度量島): analog clocks, rulers, circles/semicircles, measuring jugs,
+ *     scales, timelines, speed roads, & fish tank capacity diagrams
  *
  * Zero external requests, zero database changes, and never leaks the final answer.
  */
@@ -1346,10 +1348,561 @@
     return "";
   }
 
+  /* ---------- Measure Island SVG Renderers (Clock, Ruler, Circle, Jug, Scale, Timeline, Speed, Tank) ---------- */
+
+  function svgAnalogClock({ hour, minute, sideTitle = "", sideMain = "", sideSub = "", titleText = "觀察時針同分針嘅位置" }) {
+    const hasSide = Boolean(sideMain || sideTitle);
+    const cx = hasSide ? 104 : 180;
+    const cy = 104;
+    const r = hasSide ? 56 : 62;
+    let inner = "";
+    if (titleText) inner += lbl(180, 21, titleText, { size: 12.2, fill: C.textSoft });
+
+    // Outer yarn bezel + cream face
+    inner += `<circle cx="${cx}" cy="${cy}" r="${r + 6}" fill="${C.tealFill}" stroke="${C.tealStroke}" stroke-width="2.6"/>`;
+    inner += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${C.white}" stroke="${C.border}" stroke-width="1.6"/>`;
+
+    // 12 hour ticks & numerals
+    for (let i = 0; i < 12; i += 1) {
+      const ang = ((i * 30) - 90) * (Math.PI / 180);
+      const isMajor = i % 3 === 0;
+      const x1 = cx + Math.cos(ang) * (r - 2);
+      const y1 = cy + Math.sin(ang) * (r - 2);
+      const x2 = cx + Math.cos(ang) * (r - (isMajor ? 9 : 5));
+      const y2 = cy + Math.sin(ang) * (r - (isMajor ? 9 : 5));
+      inner += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${isMajor ? C.tealStroke : C.border}" stroke-width="${isMajor ? 2.4 : 1.5}" stroke-linecap="round"/>`;
+      if (isMajor) {
+        const nx = cx + Math.cos(ang) * (r - 17);
+        const ny = cy + Math.sin(ang) * (r - 17);
+        inner += lbl(nx.toFixed(1), ny.toFixed(1), i === 0 ? "12" : String(i), { size: hasSide ? 11.2 : 12.2, fill: C.text });
+      }
+    }
+
+    // Hour & Minute hands (accurate interpolation, stops cleanly before numerals)
+    const hVal = (hour % 12) + (minute / 60);
+    const hAng = (hVal * 30 - 90) * (Math.PI / 180);
+    const mAng = (minute * 6 - 90) * (Math.PI / 180);
+    const hx = cx + Math.cos(hAng) * (r * 0.38);
+    const hy = cy + Math.sin(hAng) * (r * 0.38);
+    const mx = cx + Math.cos(mAng) * (r * 0.55);
+    const my = cy + Math.sin(mAng) * (r * 0.55);
+    inner += `<line x1="${cx}" y1="${cy}" x2="${hx.toFixed(1)}" y2="${hy.toFixed(1)}" stroke="${C.text}" stroke-width="4.2" stroke-linecap="round"/>`;
+    inner += `<line x1="${cx}" y1="${cy}" x2="${mx.toFixed(1)}" y2="${my.toFixed(1)}" stroke="${C.coral}" stroke-width="2.8" stroke-linecap="round"/>`;
+    inner += `<circle cx="${cx}" cy="${cy}" r="4.5" fill="${C.goldFill}" stroke="${C.goldStroke}" stroke-width="2"/>`;
+
+    // Optional right-hand info card
+    if (hasSide) {
+      inner += `<rect x="184" y="54" width="152" height="100" rx="14" fill="${C.goldFill}" stroke="${C.goldStroke}" stroke-width="2"/>`;
+      if (sideTitle) inner += lbl(260, 74, sideTitle, { size: 12, fill: C.textSoft });
+      if (sideMain) inner += lbl(260, 104, sideMain, { size: sideMain.length > 9 ? 13.5 : 16, fill: C.coral });
+      if (sideSub) {
+        inner += `<rect x="198" y="122" width="124" height="22" rx="11" fill="${C.white}" stroke="${C.border}" stroke-width="1.4"/>`;
+        inner += lbl(260, 133, sideSub, { size: 10.8, fill: C.text });
+      }
+    }
+    return wrapSvg(inner, 360, 188, "", "鐘面參考圖");
+  }
+
+  function svgTimeline({ leftLabel, leftVal, midLabel, rightLabel, rightVal, showMidnight = false, titleText = "時間軸幫你睇清楚" }) {
+    let inner = "";
+    if (titleText) inner += lbl(180, 22, titleText, { size: 12.2, fill: C.textSoft });
+
+    const y = 96;
+    inner += `<line x1="62" y1="${y}" x2="298" y2="${y}" stroke="${C.tealStroke}" stroke-width="4" stroke-dasharray="7 5" stroke-linecap="round"/>`;
+    inner += `<polygon points="292,${y - 6} 304,${y} 292,${y + 6}" fill="${C.tealStroke}"/>`;
+
+    // Start node
+    inner += `<circle cx="60" cy="${y}" r="14" fill="${C.tealFill}" stroke="${C.tealStroke}" stroke-width="2.6"/>`;
+    inner += lbl(60, y - 30, leftLabel, { size: 11.5, fill: C.textSoft });
+    inner += `<rect x="20" y="${y + 22}" width="80" height="26" rx="13" fill="${C.tealFill}" stroke="${C.tealStroke}" stroke-width="1.6"/>`;
+    inner += lbl(60, y + 35, leftVal, { size: 12.5, fill: C.tealStroke });
+
+    // Middle pill
+    inner += `<rect x="112" y="${y - 38}" width="136" height="26" rx="13" fill="${C.coralSoft}" stroke="${C.coral}" stroke-width="1.6"/>`;
+    inner += lbl(180, y - 25, midLabel, { size: 11.5, fill: C.coral });
+
+    if (showMidnight) {
+      inner += `<line x1="180" y1="${y - 8}" x2="180" y2="${y + 16}" stroke="${C.goldStroke}" stroke-width="2.2"/>`;
+      inner += `<rect x="136" y="${y + 22}" width="88" height="24" rx="12" fill="${C.goldFill}" stroke="${C.goldStroke}" stroke-width="1.5"/>`;
+      inner += lbl(180, y + 34, "24:00 午夜", { size: 10.8, fill: C.text });
+    }
+
+    // End node
+    inner += `<circle cx="300" cy="${y}" r="14" fill="${C.goldFill}" stroke="${C.goldStroke}" stroke-width="2.6"/>`;
+    inner += lbl(300, y - 30, rightLabel, { size: 11.5, fill: C.textSoft });
+    inner += `<rect x="260" y="${y + 22}" width="80" height="26" rx="13" fill="${C.goldFill}" stroke="${C.goldStroke}" stroke-width="1.6"/>`;
+    inner += lbl(300, y + 35, rightVal, { size: rightVal === "?" ? 15 : 12.5, fill: rightVal === "?" ? C.coral : C.text });
+
+    return wrapSvg(inner, 360, 178, "", "時間軸參考圖");
+  }
+
+  function svgRuler({ startCm, endCm, maxCm = 12, barLabel = "", titleText = "對齊量度尺睇刻度" }) {
+    const x0 = 26;
+    const x1 = 334;
+    const w = x1 - x0;
+    const step = w / maxCm;
+    const ry = 104;
+    const rh = 42;
+    let inner = "";
+    if (titleText) inner += lbl(180, 21, titleText, { size: 12.2, fill: C.textSoft });
+
+    // Ruler body
+    inner += `<rect x="${x0 - 8}" y="${ry}" width="${w + 16}" height="${rh}" rx="8" fill="${C.goldFill}" stroke="${C.goldStroke}" stroke-width="2.2"/>`;
+    for (let i = 0; i <= maxCm; i += 1) {
+      const tx = x0 + i * step;
+      inner += `<line x1="${tx.toFixed(1)}" y1="${ry}" x2="${tx.toFixed(1)}" y2="${ry + 14}" stroke="${C.text}" stroke-width="1.8"/>`;
+      inner += lbl(tx.toFixed(1), ry + 28, String(i), { size: maxCm > 12 ? 9.5 : 10.5, fill: C.text });
+      if (i < maxCm) {
+        const mx = tx + step / 2;
+        inner += `<line x1="${mx.toFixed(1)}" y1="${ry}" x2="${mx.toFixed(1)}" y2="${ry + 8}" stroke="${C.textSoft}" stroke-width="1.1"/>`;
+      }
+    }
+
+    // Measured yarn ribbon above ruler
+    const bx1 = x0 + startCm * step;
+    const bx2 = x0 + endCm * step;
+    const bw = Math.max(8, bx2 - bx1);
+    inner += `<line x1="${bx1.toFixed(1)}" y1="84" x2="${bx1.toFixed(1)}" y2="${ry}" stroke="${C.coral}" stroke-width="1.8" stroke-dasharray="4 3"/>`;
+    inner += `<line x1="${bx2.toFixed(1)}" y1="84" x2="${bx2.toFixed(1)}" y2="${ry}" stroke="${C.coral}" stroke-width="1.8" stroke-dasharray="4 3"/>`;
+    inner += `<rect x="${bx1.toFixed(1)}" y="60" width="${bw.toFixed(1)}" height="24" rx="10" fill="${C.tealFill}" stroke="${C.tealStroke}" stroke-width="2.2"/>`;
+    inner += lbl(((bx1 + bx2) / 2).toFixed(1), 72, barLabel || "? cm", { size: 11.8, fill: C.coral });
+
+    inner += lbl(180, 166, startCm === 0 ? "由 0 刻度開始量度" : `⚠️ 起點喺 ${startCm} cm，記得用終點減起點！`, {
+      size: 11.2,
+      fill: startCm === 0 ? C.textSoft : C.coral
+    });
+    return wrapSvg(inner, 360, 186, "", "量度尺參考圖");
+  }
+
+  function svgRibbonConvert({ mainText, subText, cutText = "", bottomHint = "", titleText = "長度單位換算" }) {
+    let inner = "";
+    if (titleText) inner += lbl(180, 22, titleText, { size: 12.2, fill: C.textSoft });
+
+    // Ruler strip at bottom
+    inner += `<rect x="34" y="102" width="292" height="22" rx="6" fill="${C.goldFill}" stroke="${C.goldStroke}" stroke-width="1.8"/>`;
+    for (let i = 0; i <= 10; i += 1) {
+      const tx = 44 + i * 27.2;
+      inner += `<line x1="${tx.toFixed(1)}" y1="102" x2="${tx.toFixed(1)}" y2="${i % 5 === 0 ? 115 : 110}" stroke="${C.text}" stroke-width="1.5"/>`;
+    }
+
+    if (cutText) {
+      inner += `<rect x="34" y="54" width="194" height="36" rx="12" fill="${C.tealFill}" stroke="${C.tealStroke}" stroke-width="2.2"/>`;
+      inner += lbl(131, 72, mainText, { size: 13.5, fill: C.tealStroke });
+      inner += `<rect x="232" y="54" width="94" height="36" rx="12" fill="${C.coralSoft}" stroke="${C.coral}" stroke-width="2.2" stroke-dasharray="5 3"/>`;
+      inner += lbl(279, 72, cutText, { size: 12, fill: C.coral });
+    } else {
+      inner += `<rect x="44" y="54" width="272" height="36" rx="12" fill="${C.tealFill}" stroke="${C.tealStroke}" stroke-width="2.2"/>`;
+      inner += lbl(180, 72, mainText, { size: 15, fill: C.tealStroke });
+    }
+
+    if (subText) inner += lbl(180, 146, subText, { size: 12.2, fill: C.coral });
+    if (bottomHint) inner += lbl(180, 168, bottomHint, { size: 11.2, fill: C.textSoft });
+    return wrapSvg(inner, 360, 186, "", "長度換算參考圖");
+  }
+
+  function svgCircleMeasure({ mode = "radius", labelText = "", badgeText = "", titleText = "", bottomHint = "" }) {
+    const cx = 166;
+    const cy = 104;
+    const r = 56;
+    let inner = "";
+    if (titleText) inner += lbl(180, 21, titleText, { size: 12, fill: C.textSoft });
+
+    if (mode === "semi-perim" || mode === "semi-area") {
+      const sy = 128;
+      const sr = 72;
+      const scx = 176;
+      const pathD = `M ${scx - sr} ${sy} A ${sr} ${sr} 0 0 1 ${scx + sr} ${sy} Z`;
+      inner += `<path d="${pathD}" fill="${mode === "semi-area" ? C.mintFill : C.tealFill}" stroke="${C.tealStroke}" stroke-width="2.8" stroke-linejoin="round"/>`;
+      if (mode === "semi-perim") {
+        // Emphasize flat diameter in coral so students don't forget +d
+        inner += `<line x1="${scx - sr}" y1="${sy}" x2="${scx + sr}" y2="${sy}" stroke="${C.coral}" stroke-width="4" stroke-linecap="round"/>`;
+        inner += lbl(scx, sy + 18, labelText, { size: 12.5, fill: C.coral });
+        inner += lbl(scx, sy - sr - 12, "半條圓弧 = πd ÷ 2", { size: 11.2, fill: C.tealStroke });
+      } else {
+        inner += `<circle cx="${scx}" cy="${sy}" r="3.5" fill="${C.coral}"/>`;
+        inner += `<line x1="${scx}" y1="${sy}" x2="${scx + sr}" y2="${sy}" stroke="${C.coral}" stroke-width="2.8"/>`;
+        inner += lbl(scx + sr / 2, sy + 17, labelText, { size: 12.2, fill: C.coral });
+      }
+    } else if (mode === "square-circle") {
+      const sqR = 46;
+      const sqCy = 90;
+      const sqCx = 180;
+      const s = sqR * 2;
+      inner += `<rect x="${sqCx - sqR}" y="${sqCy - sqR}" width="${s}" height="${s}" fill="${C.goldFill}" opacity="0.35" stroke="${C.goldStroke}" stroke-width="2.2" stroke-dasharray="5 3"/>`;
+      inner += `<circle cx="${sqCx}" cy="${sqCy}" r="${sqR}" fill="${C.tealFill}" stroke="${C.tealStroke}" stroke-width="2.6"/>`;
+      inner += `<circle cx="${sqCx}" cy="${sqCy}" r="3.5" fill="${C.coral}"/>`;
+      inner += `<line x1="${sqCx}" y1="${sqCy}" x2="${sqCx + sqR}" y2="${sqCy}" stroke="${C.coral}" stroke-width="2.6" stroke-dasharray="4 3"/>`;
+      inner += lbl(sqCx + sqR / 2, sqCy - 12, "r = ?", { size: 12, fill: C.coral });
+      inner += lbl(sqCx, sqCy + sqR + 15, labelText, { size: 12, fill: C.text });
+    } else {
+      inner += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${C.tealFill}" stroke="${C.tealStroke}" stroke-width="2.8"/>`;
+      inner += `<circle cx="${cx}" cy="${cy}" r="4" fill="${C.coral}"/>`;
+      inner += lbl(cx - 8, cy - 12, "O", { size: 11, fill: C.textSoft });
+      if (mode === "diameter") {
+        inner += `<line x1="${cx - r}" y1="${cy}" x2="${cx + r}" y2="${cy}" stroke="${C.coral}" stroke-width="2.8"/>`;
+        inner += lbl(cx, cy + 16, labelText, { size: 12.5, fill: C.coral });
+      } else {
+        inner += `<line x1="${cx}" y1="${cy}" x2="${cx + r}" y2="${cy}" stroke="${C.coral}" stroke-width="2.8"/>`;
+        inner += lbl(cx + r / 2, cy - 14, labelText, { size: 12.5, fill: C.coral });
+      }
+    }
+
+    if (badgeText) {
+      inner += `<rect x="242" y="42" width="102" height="28" rx="14" fill="${C.goldFill}" stroke="${C.goldStroke}" stroke-width="1.8"/>`;
+      inner += lbl(293, 56, badgeText, { size: 12, fill: C.text });
+    }
+    if (bottomHint) {
+      inner += lbl(180, 174, bottomHint, { size: 11.2, fill: C.textSoft });
+    }
+    return wrapSvg(inner, 360, 190, "", "圓形參考圖");
+  }
+
+  function svgMeasuringJug({ fillRatio = 0.55, levelText = "", actionTitle = "", actionMain = "", bottomHint = "", titleText = "觀察量杯刻度" }) {
+    const jx = 58;
+    const jy = 46;
+    const jw = 78;
+    const jh = 108;
+    const clamped = Math.max(0.16, Math.min(0.88, fillRatio));
+    const liqH = jh * clamped;
+    const liqY = jy + jh - liqH;
+    let inner = "";
+    if (titleText) inner += lbl(180, 21, titleText, { size: 12.2, fill: C.textSoft });
+
+    // Jug handle
+    inner += `<path d="M ${jx + jw} ${jy + 22} Q ${jx + jw + 26} ${jy + 22} ${jx + jw + 26} ${jy + 56} Q ${jx + jw + 26} ${jy + 88} ${jx + jw} ${jy + 88}" fill="none" stroke="${C.tealStroke}" stroke-width="4.5" stroke-linecap="round"/>`;
+    // Jug liquid
+    inner += `<rect x="${jx + 2}" y="${liqY.toFixed(1)}" width="${jw - 4}" height="${(liqH - 2).toFixed(1)}" rx="6" fill="${C.tealDeep}" opacity="0.82"/>`;
+    inner += `<line x1="${jx + 2}" y1="${liqY.toFixed(1)}" x2="${jx + jw - 2}" y2="${liqY.toFixed(1)}" stroke="${C.tealStroke}" stroke-width="2.2"/>`;
+    // Jug glass body
+    inner += `<rect x="${jx}" y="${jy}" width="${jw}" height="${jh}" rx="10" fill="none" stroke="${C.tealStroke}" stroke-width="2.8"/>`;
+    // Graduation ticks
+    for (let i = 1; i <= 5; i += 1) {
+      const ty = jy + (jh * i) / 6;
+      inner += `<line x1="${jx + 2}" y1="${ty.toFixed(1)}" x2="${jx + (i % 2 === 0 ? 18 : 12)}" y2="${ty.toFixed(1)}" stroke="${C.text}" stroke-width="1.6"/>`;
+    }
+    if (levelText) inner += lbl(jx + jw / 2, jy + jh + 15, levelText, { size: 11.5, fill: C.tealStroke });
+
+    // Right action card
+    inner += `<rect x="178" y="54" width="158" height="92" rx="14" fill="${C.goldFill}" stroke="${C.goldStroke}" stroke-width="2"/>`;
+    if (actionTitle) inner += lbl(257, 78, actionTitle, { size: 12, fill: C.textSoft });
+    if (actionMain) inner += lbl(257, 108, actionMain, { size: actionMain.length > 10 ? 12.8 : 15, fill: C.coral });
+    if (bottomHint) inner += lbl(257, 132, bottomHint, { size: 10.6, fill: C.text });
+
+    return wrapSvg(inner, 360, 186, "", "量杯容量參考圖");
+  }
+
+  function svgWeightScale({ readout = "", actionTitle = "", actionMain = "", bottomHint = "", titleText = "電子磅與重量換算" }) {
+    let inner = "";
+    if (titleText) inner += lbl(180, 21, titleText, { size: 12.2, fill: C.textSoft });
+
+    // Scale pan & base
+    const sx = 98;
+    inner += `<path d="M ${sx - 56} 66 L ${sx + 56} 66 L ${sx + 38} 80 L ${sx - 38} 80 Z" fill="${C.goldFill}" stroke="${C.goldStroke}" stroke-width="2.2" stroke-linejoin="round"/>`;
+    inner += `<rect x="${sx - 12}" y="80" width="24" height="10" fill="${C.border}"/>`;
+    inner += `<rect x="${sx - 56}" y="90" width="112" height="62" rx="14" fill="${C.tealFill}" stroke="${C.tealStroke}" stroke-width="2.6"/>`;
+    // Digital LCD screen
+    inner += `<rect x="${sx - 44}" y="106" width="88" height="30" rx="8" fill="${C.white}" stroke="${C.tealStroke}" stroke-width="1.8"/>`;
+    inner += lbl(sx, 121, readout, { size: readout.length > 9 ? 11.2 : 12.8, fill: C.tealStroke });
+
+    // Right info card
+    inner += `<rect x="180" y="54" width="156" height="98" rx="14" fill="${C.coralSoft}" stroke="${C.coral}" stroke-width="2"/>`;
+    if (actionTitle) inner += lbl(258, 78, actionTitle, { size: 12, fill: C.textSoft });
+    if (actionMain) inner += lbl(258, 108, actionMain, { size: actionMain.length > 10 ? 12.6 : 14.8, fill: C.coral });
+    if (bottomHint) inner += lbl(258, 134, bottomHint, { size: 10.6, fill: C.text });
+
+    return wrapSvg(inner, 360, 186, "", "電子磅參考圖");
+  }
+
+  function svgSpeedRoad({ speedText, timeText, distText, titleText = "速率 × 時間 = 距離" }) {
+    let inner = "";
+    if (titleText) inner += lbl(180, 21, titleText, { size: 12.2, fill: C.textSoft });
+
+    // Road track
+    inner += `<rect x="30" y="88" width="300" height="22" rx="11" fill="#e6dcc8" stroke="${C.border}" stroke-width="2"/>`;
+    inner += `<line x1="46" y1="99" x2="314" y2="99" stroke="${C.white}" stroke-width="2.4" stroke-dasharray="10 8"/>`;
+    // Start & finish pins
+    inner += `<circle cx="38" cy="99" r="9" fill="${C.tealFill}" stroke="${C.tealStroke}" stroke-width="2.4"/>`;
+    inner += `<circle cx="322" cy="99" r="9" fill="${C.coralSoft}" stroke="${C.coral}" stroke-width="2.4"/>`;
+
+    // Top badges: Speed & Time
+    inner += `<rect x="38" y="42" width="134" height="30" rx="15" fill="${C.tealFill}" stroke="${C.tealStroke}" stroke-width="1.8"/>`;
+    inner += lbl(105, 57, `速率：${speedText}`, { size: 11.6, fill: speedText === "?" ? C.coral : C.tealStroke });
+
+    inner += `<rect x="188" y="42" width="134" height="30" rx="15" fill="${C.goldFill}" stroke="${C.goldStroke}" stroke-width="1.8"/>`;
+    inner += lbl(255, 57, `時間：${timeText}`, { size: 11.6, fill: timeText === "?" ? C.coral : C.text });
+
+    // Distance bracket below road
+    inner += `<path d="M 38 122 L 38 130 L 322 130 L 322 122" fill="none" stroke="${C.coral}" stroke-width="2.2"/>`;
+    inner += `<rect x="108" y="138" width="144" height="28" rx="14" fill="${C.coralSoft}" stroke="${C.coral}" stroke-width="1.8"/>`;
+    inner += lbl(180, 152, `距離：${distText}`, { size: 12.2, fill: C.coral });
+
+    return wrapSvg(inner, 360, 186, "", "行程速率參考圖");
+  }
+
+  function svgFishTank({ l, w, liters }) {
+    let inner = "";
+    inner += lbl(180, 21, "長方體魚缸：水深 = 體積 ÷ (長 × 闊)", { size: 11.8, fill: C.textSoft });
+
+    // Simple front-facing tank with water fill
+    const tx = 58, ty = 58, tw = 160, th = 84;
+    inner += `<rect x="${tx}" y="${ty + 28}" width="${tw}" height="${th - 28}" fill="${C.tealDeep}" opacity="0.72"/>`;
+    inner += `<path d="M ${tx} ${ty} L ${tx + 24} ${ty - 14} L ${tx + tw + 24} ${ty - 14} L ${tx + tw} ${ty} Z" fill="${C.white}" stroke="${C.tealStroke}" stroke-width="1.8"/>`;
+    inner += `<path d="M ${tx + tw} ${ty} L ${tx + tw + 24} ${ty - 14} L ${tx + tw + 24} ${ty + th - 14} L ${tx + tw} ${ty + th} Z" fill="${C.tealFill}" stroke="${C.tealStroke}" stroke-width="1.8"/>`;
+    inner += `<rect x="${tx}" y="${ty}" width="${tw}" height="${th}" fill="none" stroke="${C.tealStroke}" stroke-width="2.4"/>`;
+
+    inner += lbl(tx + tw / 2, ty + th + 17, `長 ${l} cm`, { size: 11.8, fill: C.text });
+    inner += lbl(tx + tw + 28, ty + th - 10, `闊 ${w} cm`, { size: 11.2, fill: C.text, anchor: "start" });
+    inner += lbl(tx - 8, ty + 56, "水深 ?", { size: 11.2, fill: C.coral, anchor: "end" });
+    inner += `<rect x="256" y="42" width="90" height="32" rx="14" fill="${C.goldFill}" stroke="${C.goldStroke}" stroke-width="1.8"/>`;
+    inner += lbl(301, 58, `倒入 ${liters} L`, { size: 12, fill: C.text });
+    inner += lbl(296, 94, "1 L = 1,000 cm³", { size: 10.6, fill: C.textSoft });
+
+    return wrapSvg(inner, 360, 184, "", "長方體魚缸參考圖");
+  }
+
+  function buildMeasureSvg(q) {
+    const stem = String(q.stem || "");
+    const tag = String(q.topic_tag || "");
+    const nums = [...stem.matchAll(/(\d+)/g)].map((m) => Number(m[1]));
+
+    /* --- 1. Analog Clocks --- */
+    if (tag === "讀鐘面時間") {
+      const m1 = stem.match(/指住 (\d+)，分針指住 12/);
+      const m2 = stem.match(/喺 (\d+) 同 \d+ 之間，分針指住 (\d+)/);
+      if (m1) return svgAnalogClock({ hour: Number(m1[1]), minute: 0, titleText: "睇吓時針同分針指住邊！" });
+      if (m2) return svgAnalogClock({ hour: Number(m2[1]), minute: Number(m2[2]) * 5, titleText: "睇吓時針同分針指住邊！" });
+    }
+
+    if (tag === "時間與鐘面") {
+      const tm = stem.match(/(\d+):(\d+)/);
+      const dm = stem.match(/歷時 (\d+) 分鐘/);
+      if (tm && dm) {
+        const isStart = stem.includes("開始，歷時");
+        return svgAnalogClock({
+          hour: Number(tm[1]),
+          minute: Number(tm[2]),
+          sideTitle: isStart ? `由 ${tm[1]}:${tm[2]} 開始` : `${tm[1]}:${tm[2]} 結束`,
+          sideMain: isStart ? `+ ${dm[1]} 分鐘` : `− ${dm[1]} 分鐘`,
+          sideSub: isStart ? "求結束時間 ?" : "求開始時間 ?",
+          titleText: "利用鐘面向前／向後數分鐘"
+        });
+      }
+    }
+
+    if (tag === "24小時制換算") {
+      const tm = stem.match(/(\d+):(\d+)/);
+      if (tm) {
+        const to24 = stem.includes("用 24 小時報時制");
+        return svgAnalogClock({
+          hour: Number(tm[1]) % 12,
+          minute: Number(tm[2]),
+          sideTitle: to24 ? `下午 ${tm[1]}:${tm[2]}` : `24 小時制 ${tm[1]}:${tm[2]}`,
+          sideMain: to24 ? "→ 24 小時制 ?" : "→ 12 小時制 ?",
+          sideSub: to24 ? "小時加 12" : "小時減 12（下午）",
+          titleText: "12 小時制 ↔ 24 小時制"
+        });
+      }
+    }
+
+    /* --- 2. Timelines --- */
+    if (tag === "時間經過計算") {
+      const ts = [...stem.matchAll(/(\d+:\d+)/g)].map((m) => m[1]);
+      if (ts.length >= 2) {
+        return svgTimeline({
+          leftLabel: "開始",
+          leftVal: ts[0],
+          midLabel: "經過 ? 分鐘",
+          rightLabel: "完成",
+          rightVal: ts[1],
+          titleText: "計算跨小時經過時間"
+        });
+      }
+      const hm = stem.match(/歷時 (\d+) 小時 (\d+) 分鐘/);
+      if (ts.length === 1 && hm) {
+        return svgTimeline({
+          leftLabel: "開始",
+          leftVal: ts[0],
+          midLabel: `+${hm[1]} 小時 ${hm[2]} 分`,
+          rightLabel: "結束",
+          rightVal: "?",
+          titleText: "由開始時間向後推"
+        });
+      }
+    }
+
+    if (tag === "跨日時間應用") {
+      const ts = [...stem.matchAll(/(\d+:\d+)/g)].map((m) => m[1]);
+      if (ts.length >= 2) {
+        return svgTimeline({
+          leftLabel: "瞓覺",
+          leftVal: ts[0],
+          midLabel: "合共瞓幾耐？",
+          rightLabel: "起身",
+          rightVal: ts[1],
+          showMidnight: true,
+          titleText: "跨過午夜 24:00：分兩段相加！"
+        });
+      }
+    }
+
+    /* --- 3. Rulers & Length --- */
+    if (tag === "量度尺讀數") {
+      const m0 = stem.match(/0 厘米刻度，另一端指住 (\d+)/);
+      if (m0) {
+        const end = Number(m0[1]);
+        return svgRuler({ startCm: 0, endCm: end, maxCm: Math.max(10, end + 1), barLabel: "? cm" });
+      }
+      const mb = stem.match(/起點對住 (\d+) 厘米，終點對住 (\d+)/);
+      if (mb) {
+        const st = Number(mb[1]);
+        const en = Number(mb[2]);
+        return svgRuler({ startCm: st, endCm: en, maxCm: Math.max(10, en + 1), barLabel: "? cm", titleText: "斷咗頭嘅量度尺（唔係由 0 開始）" });
+      }
+    }
+
+    if (tag === "長度單位換算") {
+      if (stem.includes("公里") && stem.includes("換算成米") && nums.length >= 2) {
+        return svgRibbonConvert({ mainText: `${nums[0]} km ${nums[1]} m`, subText: "= ? m", bottomHint: "1 公里 = 1,000 米" });
+      }
+      if (stem.includes("剪走") && nums.length >= 3) {
+        return svgRibbonConvert({ mainText: `${nums[0]} m ${nums[1]} cm`, cutText: `− ${nums[2]} cm`, subText: "淨低幾多 cm？", bottomHint: "先統一單位為 cm（1 m = 100 cm）", titleText: "先換算，再剪走" });
+      }
+      if (stem.includes("換算成厘米") && nums.length >= 2) {
+        return svgRibbonConvert({ mainText: `${nums[0]} m ${nums[1]} cm`, subText: "= ? cm", bottomHint: "1 米 = 100 厘米" });
+      }
+      if (stem.includes("換算成毫米") && nums.length >= 2) {
+        return svgRibbonConvert({ mainText: `${nums[0]} cm ${nums[1]} mm`, subText: "= ? mm", bottomHint: "1 厘米 = 10 毫米" });
+      }
+      if (nums.length >= 2) {
+        return svgRibbonConvert({ mainText: `${nums[0]} cm × ${nums[1]} 個`, subText: "合共需要 ? cm", bottomHint: "用乘法計總長度", titleText: "重複編織長度" });
+      }
+    }
+
+    /* --- 4. Circles & Semicircles --- */
+    if (tag === "圓形認識：半徑與直徑" && nums.length >= 1) {
+      if (stem.includes("正方形手工紙")) {
+        return svgCircleMeasure({ mode: "square-circle", labelText: `邊長 ${nums[0]} cm`, titleText: "正方形內最大嘅圓：直徑 = 邊長", bottomHint: "半徑 = 直徑 ÷ 2" });
+      }
+      const isGivenR = stem.includes("半徑係") && !stem.includes("半徑係幾多");
+      return svgCircleMeasure({
+        mode: isGivenR ? "radius" : "diameter",
+        labelText: isGivenR ? `r = ${nums[0]} cm` : `d = ${nums[0]} cm`,
+        titleText: isGivenR ? "已知半徑 r，求直徑 d" : "已知直徑 d，求半徑 r",
+        bottomHint: "直徑 d = 半徑 r × 2"
+      });
+    }
+
+    if (tag === "圓周計算（取 π = 3.14）" || tag === "圓周計算（取 π = 22/7）") {
+      const isD = stem.includes("直徑係");
+      const badge = tag.includes("22/7") ? "π = 22/7" : "π = 3.14";
+      return svgCircleMeasure({
+        mode: isD ? "diameter" : "radius",
+        labelText: isD ? `d = ${nums[0]} cm` : `r = ${nums[0]} cm`,
+        badgeText: badge,
+        titleText: isD ? "圓周 = 直徑 × π" : "圓周 = 2 × π × 半徑"
+      });
+    }
+
+    if (tag === "圓形面積計算" && nums.length >= 1) {
+      const badge = stem.includes("22/7") ? "π = 22/7" : "π = 3.14";
+      const isSemi = stem.includes("半圓形");
+      return svgCircleMeasure({
+        mode: isSemi ? "semi-area" : "radius",
+        labelText: `r = ${nums[0]} ${isSemi ? "m" : "cm"}`,
+        badgeText: badge,
+        titleText: isSemi ? "半圓面積 = (π × r²) ÷ 2" : "圓面積 = π × r²"
+      });
+    }
+
+    if (tag === "半圓周界應用" && nums.length >= 1) {
+      return svgCircleMeasure({
+        mode: "semi-perim",
+        labelText: `直徑 ${nums[0]} m`,
+        badgeText: "π = 22/7",
+        titleText: "半圓周界 = 半條弧 + 直徑",
+        bottomHint: "記住唔好漏咗下面條直徑！"
+      });
+    }
+
+    /* --- 5. Measuring Jugs --- */
+    if (tag === "量杯容量讀數" || tag === "容量與量杯應用") {
+      if (stem.includes("換算成毫升") && nums.length >= 2) {
+        return svgMeasuringJug({ fillRatio: 0.65, levelText: `${nums[0]} L ${nums[1]} mL`, actionTitle: "單位換算", actionMain: "= ? mL", bottomHint: "1 L = 1,000 mL" });
+      }
+      if (stem.includes("再倒入") && nums.length >= 2) {
+        return svgMeasuringJug({ fillRatio: 0.45, levelText: `${nums[0]} mL`, actionTitle: "倒入更多液體", actionMain: `+ ${nums[1]} mL`, bottomHint: "合共有幾多 mL？" });
+      }
+      if (stem.includes("大水壺") && stem.includes("倒出")) {
+        const m = stem.match(/裝有 (\d+) 升(?: (\d+) 毫升)?.*倒出 (\d+) 毫升/);
+        if (m) {
+          return svgMeasuringJug({ fillRatio: 0.72, levelText: `${m[1]} L ${m[2] ? m[2] + " mL" : ""}`.trim(), actionTitle: "倒出部分液體", actionMain: `− ${m[3]} mL`, bottomHint: "先統一成 mL 再減" });
+        }
+      }
+      if (stem.includes("倒出") && nums.length >= 2) {
+        return svgMeasuringJug({ fillRatio: 0.7, levelText: `${nums[0]} mL`, actionTitle: "倒出飲用", actionMain: `− ${nums[1]} mL`, bottomHint: "仲剩幾多 mL？" });
+      }
+      if (nums.length >= 2) {
+        return svgMeasuringJug({ fillRatio: 0.5, levelText: `${nums[0]} mL`, actionTitle: "重複裝滿多杯", actionMain: `× ${nums[1]} 杯`, bottomHint: "共需幾多 mL？" });
+      }
+    }
+
+    /* --- 6. Weight Scales --- */
+    if (tag === "重量與單位換算" || tag === "重量與購物計價") {
+      if (stem.includes("換算成克") && nums.length >= 2) {
+        return svgWeightScale({ readout: `${nums[0]}kg ${nums[1]}g`, actionTitle: "單位換算", actionMain: "= ? g", bottomHint: "1 公斤 = 1,000 克" });
+      }
+      if (stem.includes("分別重") && nums.length >= 2) {
+        return svgWeightScale({ readout: `${nums[0]} g`, actionTitle: "加上第二份", actionMain: `+ ${nums[1]} g`, bottomHint: "合共幾多克？" });
+      }
+      if (stem.includes("買咗") && nums.length >= 2) {
+        return svgWeightScale({ readout: `${nums[0]} g`, actionTitle: "買咗多盒", actionMain: `× ${nums[1]} 盒`, bottomHint: "合共幾多克？" });
+      }
+      if (nums.length >= 3) {
+        return svgWeightScale({ readout: `${nums[0]}kg ${nums[1]}g`, actionTitle: "比小袋重", actionMain: `− ${nums[2]} g`, bottomHint: "求小袋重量（g）" });
+      }
+    }
+
+    /* --- 7. Speed–Distance–Time & Fish Tank Volume --- */
+    if (tag === "速率、時間與距離") {
+      const unitD = stem.includes("公里") ? "km" : "m";
+      const unitT = stem.includes("每小時") ? "h" : "min";
+      if (stem.includes("一共行駛咗")) {
+        const tStr = stem.includes("30 分鐘") ? `${nums[1]}h 30m` : `${nums[1]} ${unitT}`;
+        return svgSpeedRoad({ speedText: `${nums[0]} ${unitD}/${unitT}`, timeText: tStr, distText: "?" });
+      }
+      if (stem.includes("平均速率係")) {
+        const tStr = stem.includes("30 分鐘") ? `${nums[0]}h 30m` : `${nums[0]} ${unitT}`;
+        const dVal = stem.includes("30 分鐘") ? nums[2] : nums[1];
+        return svgSpeedRoad({ speedText: "?", timeText: tStr, distText: `${dVal} ${unitD}` });
+      }
+      return svgSpeedRoad({ speedText: `${nums[1]} ${unitD}/${unitT}`, timeText: "?", distText: `${nums[0]} ${unitD}` });
+    }
+
+    if (tag === "容量與體積換算") {
+      if (stem.includes("長方體魚缸") && nums.length >= 3) {
+        return svgFishTank({ l: nums[0], w: nums[1], liters: nums[2] });
+      }
+      const m = stem.match(/裝有 (\d+) 立方米(?:又 (\d+) 升)?/);
+      if (m) {
+        return svgMeasuringJug({
+          fillRatio: 0.72,
+          levelText: `${m[1]} m³${m[2] ? " " + m[2] + " L" : ""}`,
+          actionTitle: "體積 → 容量",
+          actionMain: "= ? 升",
+          bottomHint: "1 立方米 = 1,000 升",
+          titleText: "水箱體積與容量換算"
+        });
+      }
+    }
+
+    return "";
+  }
+
   /* ---------- Main Dispatcher ---------- */
   function buildSvgForQuestion(q) {
     if (!q) return "";
     if (q.island === "algebra") return buildAlgebraSvg(q);
+    if (q.island === "measure") return buildMeasureSvg(q);
     if (q.island !== "shape-space") return "";
     const stem = String(q.stem || "");
     const tag = String(q.topic_tag || "");
