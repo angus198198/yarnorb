@@ -1836,6 +1836,224 @@
       font-size: 1.25rem;
     }
 
+    /* ---------- Auth / Login Modal & Guest Lock ---------- */
+    .auth-status-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 9px 13px;
+      border-radius: 16px;
+      background: var(--felt-warm);
+      border: 2px dashed rgba(77, 57, 42, 0.18);
+      font-size: 0.83rem;
+      font-weight: 700;
+      color: var(--yarn-brown);
+      margin-bottom: 12px;
+    }
+
+    .auth-status-banner.is-guest {
+      background: #fdf2e6;
+      border-color: rgba(201, 98, 73, 0.35);
+    }
+
+    .auth-status-banner.is-email {
+      background: #e6f4f6;
+      border-color: rgba(61, 131, 141, 0.35);
+    }
+
+    .auth-status-banner.is-admin {
+      background: #fdf4d4;
+      border-color: rgba(217, 159, 36, 0.55);
+    }
+
+    .oauth-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .btn-oauth {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 10px 10px;
+      border-radius: 16px;
+      background: #fffdf7;
+      border: 2.5px solid #e0d3bc;
+      color: var(--yarn-brown);
+      font-weight: 700;
+      font-size: 0.86rem;
+      box-shadow: 0 3px 0 #d5c1a0;
+      transition: transform 0.16s var(--bounce), box-shadow 0.16s ease, opacity 0.2s;
+    }
+
+    .btn-oauth:hover {
+      transform: translateY(-1px);
+    }
+
+    .btn-oauth:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #d5c1a0;
+    }
+
+    .btn-oauth-top {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .oauth-glyph {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      font-weight: 900;
+      font-size: 0.85rem;
+      line-height: 1;
+    }
+
+    .oauth-glyph-google {
+      background: #fff;
+      color: #db4437;
+      border: 1.5px solid #ead9c8;
+    }
+
+    .oauth-glyph-fb {
+      background: #1877f2;
+      color: #fff;
+    }
+
+    .btn-oauth-badge {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--yarn-brown-soft);
+      background: #f1e6d2;
+      padding: 1px 8px;
+      border-radius: 999px;
+    }
+
+    .auth-divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--yarn-brown-soft);
+      margin: 10px 0 12px;
+    }
+
+    .auth-divider::before,
+    .auth-divider::after {
+      content: "";
+      flex: 1;
+      height: 2px;
+      border-top: 2px dashed rgba(77, 57, 42, 0.16);
+    }
+
+    .auth-actions-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin-top: 12px;
+    }
+
+    .auth-actions-stack .btn-yarn {
+      width: 100%;
+    }
+
+    .auth-admin-details {
+      margin-top: 12px;
+      border-radius: 16px;
+      background: #f6eedf;
+      border: 2px dashed rgba(77, 57, 42, 0.22);
+      padding: 8px 12px;
+    }
+
+    .auth-admin-details summary {
+      cursor: pointer;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--yarn-brown-soft);
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .auth-admin-details summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .auth-admin-details summary::after {
+      content: "展開 ▾";
+      font-size: 0.74rem;
+      opacity: 0.8;
+    }
+
+    .auth-admin-details[open] summary::after {
+      content: "收起 ▴";
+    }
+
+    .auth-admin-body {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 2px dashed rgba(77, 57, 42, 0.12);
+    }
+
+    .auth-note {
+      margin: 8px 0 0;
+      font-size: 0.74rem;
+      font-weight: 600;
+      line-height: 1.45;
+      color: var(--yarn-brown-soft);
+    }
+
+    .auth-utility-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 2px dashed rgba(77, 57, 42, 0.14);
+    }
+
+    .island-card.is-auth-locked .island-card-scene {
+      filter: grayscale(0.45) brightness(0.92);
+      opacity: 0.82;
+    }
+
+    .island-lock-pill {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(251, 245, 232, 0.96);
+      border: 2.5px solid #d9b882;
+      color: var(--yarn-brown);
+      font-size: 0.84rem;
+      font-weight: 800;
+      box-shadow: 0 8px 18px rgba(40, 54, 66, 0.22);
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    .island-card.is-auth-locked .island-card-foot span:last-child {
+      color: var(--yarn-coral-dark);
+    }
+
     .history-list {
       display: flex;
       flex-direction: column;
@@ -2464,29 +2682,80 @@
     </div>
   </div>
 
-  <!-- Account Bucket Modal (LPStorage isolated namespace) -->
+  <!-- Login & Account Modal (LPStorage isolated namespace) -->
   <div id="modal-account" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-account-title">
     <div class="modal-card">
       <div class="modal-head">
-        <h3 id="modal-account-title">小探險家分桶設定</h3>
+        <h3 id="modal-account-title">登入 YarnOrb 學習星球</h3>
         <button class="btn-yarn btn-yarn-sm" type="button" data-close-modal="modal-account">關閉</button>
       </div>
-      <p style="margin:0 0 12px; font-size:0.86rem; font-weight:700; color:var(--yarn-brown-soft); line-height:1.45;">
-        不同名稱會透過 <code>yo_hero_v1</code> 隔離儲存，每位小朋友嘅星星同紀錄互不干擾。
-      </p>
-      <label style="display:block; font-size:0.84rem; font-weight:700;">
-        顯示名稱
-        <input id="acct-name-input" class="field-input" type="text" maxlength="20" placeholder="例如：Mia、Leo">
-      </label>
-      <label style="display:block; font-size:0.84rem; font-weight:700; margin-top:10px;">
-        帳戶分桶 ID（留空則用訪客模式）
-        <input id="acct-id-input" class="field-input" type="text" maxlength="24" placeholder="例如：mia-01">
-      </label>
-      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:16px;">
-        <button id="btn-acct-save" class="btn-yarn btn-yarn-primary" type="button">切換 / 儲存</button>
-        <button id="btn-acct-guest" class="btn-yarn" type="button">返回訪客</button>
+
+      <div id="auth-status-banner" class="auth-status-banner is-guest">
+        <span id="auth-status-text">目前身分：訪客試玩</span>
+        <span id="auth-status-scope" class="pill-tag">詞彙島＋四式運算島</span>
+      </div>
+
+      <div class="oauth-row">
+        <button id="btn-auth-google" class="btn-oauth" type="button">
+          <span class="btn-oauth-top">
+            <span class="oauth-glyph oauth-glyph-google" aria-hidden="true">G</span>
+            <span>Google 登入</span>
+          </span>
+          <span class="btn-oauth-badge">即將開放</span>
+        </button>
+        <button id="btn-auth-facebook" class="btn-oauth" type="button">
+          <span class="btn-oauth-top">
+            <span class="oauth-glyph oauth-glyph-fb" aria-hidden="true">f</span>
+            <span>Facebook 登入</span>
+          </span>
+          <span class="btn-oauth-badge">即將開放</span>
+        </button>
+      </div>
+
+      <div class="auth-divider">或使用 Email 登入</div>
+
+      <form id="auth-email-form" autocomplete="on">
+        <label style="display:block; font-size:0.84rem; font-weight:700;">
+          Email 地址
+          <input id="acct-email-input" class="field-input" type="email" maxlength="80" placeholder="例如：parent@example.com" required>
+        </label>
+        <label style="display:block; font-size:0.84rem; font-weight:700; margin-top:9px;">
+          顯示名稱（選填）
+          <input id="acct-name-input" class="field-input" type="text" maxlength="20" placeholder="例如：Mia、Leo（留空自動用 Email 前綴）">
+        </label>
+        <div class="auth-actions-stack">
+          <button id="btn-acct-email-login" class="btn-yarn btn-yarn-primary" type="submit">✉️ 以 Email 登入並解鎖全島嶼</button>
+          <button id="btn-acct-guest" class="btn-yarn" type="button">🌱 以訪客試玩（詞彙島＋四式運算島）</button>
+        </div>
+      </form>
+
+      <details id="auth-admin-details" class="auth-admin-details">
+        <summary>🔑 Admin 管理員入口（全部權限）</summary>
+        <div class="auth-admin-body">
+          <form id="auth-admin-form" autocomplete="off">
+            <label style="display:block; font-size:0.82rem; font-weight:700;">
+              管理員 Email / 帳號
+              <input id="admin-id-input" class="field-input" type="text" maxlength="80" placeholder="例如：admin@yarnorb.app">
+            </label>
+            <label style="display:block; font-size:0.82rem; font-weight:700; margin-top:8px;">
+              管理員口令
+              <input id="admin-pass-input" class="field-input" type="password" maxlength="64" placeholder="請輸入管理員口令">
+            </label>
+            <button id="btn-admin-login" class="btn-yarn btn-yarn-teal btn-yarn-sm" type="submit" style="width:100%; margin-top:10px;">🔓 進入 Admin 模式</button>
+          </form>
+          <p id="admin-config-note" class="auth-note">
+            已預留 <code>ADMIN_CONFIG</code>（Email 白名單與 SHA-256 口令雜湊，唔寫死明文密碼）。設定後即可由此解鎖全部功能與未來新星球。
+          </p>
+        </div>
+      </details>
+
+      <div class="auth-utility-row">
+        <button id="btn-acct-logout" class="btn-yarn btn-yarn-sm" type="button" style="display:none;">登出 / 返回訪客</button>
         <button id="btn-acct-clear" class="btn-yarn btn-yarn-sm" type="button" style="margin-left:auto; color:var(--yarn-coral-dark);">清除此分桶紀錄</button>
       </div>
+      <p class="auth-note">
+        不同 Email 會透過 <code>yo_hero_v1</code> 隔離儲存星星與進度，互不干擾；現階段為本機登入驗證，Google／Facebook OAuth 將於日後接駁。
+      </p>
 
       <div class="bgm-settings-box" data-bgm-control="1">
         <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
@@ -2725,6 +2994,167 @@
         window.LPSpeech.launchFireworks(fwCanvas);
       }
 
+      /* ---------- Auth, Role & Guest Island Gatekeeper ---------- */
+      const AUTH_SESSION_KEY = "yo_hero_v1__auth_session";
+      const GUEST_ALLOWED_ENGLISH = new Set(["vocab"]);
+      const GUEST_ALLOWED_MATH = new Set(["num-ops"]);
+
+      /**
+       * Admin 管理員留位設定（嚴禁硬編碼明文密碼！）
+       * 日後只需填入 allowedEmails（小寫）及口令嘅 SHA-256 雜湊值即可啟用 Admin 模式。
+       * 例如喺瀏覽器 console 執行：
+       *   crypto.subtle.digest("SHA-256", new TextEncoder().encode("你嘅口令"))
+       */
+      const ADMIN_CONFIG = {
+        allowedEmails: [],
+        passcodeSha256: ""
+      };
+
+      let authSession = {
+        role: "guest", // "guest" | "email" | "admin"
+        provider: "guest", // "guest" | "email" | "admin" | "google" | "facebook"
+        email: "",
+        displayName: "訪客",
+        chosen: false
+      };
+
+      function sanitizeBucketId(raw) {
+        return String(raw || "")
+          .trim()
+          .toLowerCase()
+          .replace(/[^a-z0-9_-]/g, "_")
+          .slice(0, 48);
+      }
+
+      async function sha256Hex(text) {
+        if (!window.crypto || !window.crypto.subtle) return "";
+        const buf = await window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(text)));
+        return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+      }
+
+      function persistAuthSession(sess) {
+        authSession = { ...sess };
+        try {
+          localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(authSession));
+        } catch (e) {}
+      }
+
+      function applyAuthToStorage() {
+        if (authSession.role === "admin") {
+          window.LPStorage.bindAccountSession({
+            ownerUserId: `admin_${sanitizeBucketId(authSession.email || "owner") || "owner"}`,
+            profileId: "default",
+            displayName: authSession.displayName || "Admin"
+          });
+        } else if (authSession.role === "email" && authSession.email) {
+          window.LPStorage.bindAccountSession({
+            ownerUserId: `em_${sanitizeBucketId(authSession.email)}`,
+            profileId: "default",
+            displayName: authSession.displayName || authSession.email.split("@")[0]
+          });
+        } else {
+          window.LPStorage.clearAccountSession();
+        }
+      }
+
+      function loadAuthSession() {
+        try {
+          const raw = localStorage.getItem(AUTH_SESSION_KEY);
+          if (!raw) return false;
+          const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== "object") return false;
+          authSession = {
+            role: ["guest", "email", "admin"].includes(parsed.role) ? parsed.role : "guest",
+            provider: String(parsed.provider || "guest"),
+            email: String(parsed.email || ""),
+            displayName: String(parsed.displayName || "小探險家"),
+            chosen: Boolean(parsed.chosen)
+          };
+          applyAuthToStorage();
+          return authSession.chosen;
+        } catch (e) {
+          return false;
+        }
+      }
+
+      function canAccessEnglishIsland(islandKey) {
+        if (authSession.role === "admin" || authSession.role === "email") return true;
+        return GUEST_ALLOWED_ENGLISH.has(islandKey);
+      }
+
+      function canAccessMathIsland(islandKey) {
+        if (authSession.role === "admin" || authSession.role === "email") return true;
+        return GUEST_ALLOWED_MATH.has(islandKey);
+      }
+
+      function syncAuthModalUI() {
+        const banner = $("auth-status-banner");
+        const text = $("auth-status-text");
+        const scope = $("auth-status-scope");
+        const logoutBtn = $("btn-acct-logout");
+        const emailInput = $("acct-email-input");
+        const nameInput = $("acct-name-input");
+        const adminNote = $("admin-config-note");
+        if (!banner || !text || !scope) return;
+
+        banner.classList.remove("is-guest", "is-email", "is-admin");
+        if (authSession.role === "admin") {
+          banner.classList.add("is-admin");
+          text.textContent = `👑 Admin 管理員：${authSession.displayName}`;
+          scope.textContent = "全部權限已解鎖";
+          if (logoutBtn) logoutBtn.style.display = "inline-flex";
+        } else if (authSession.role === "email") {
+          banner.classList.add("is-email");
+          text.textContent = `✉️ 已登入：${authSession.email}`;
+          scope.textContent = "12 個島嶼已解鎖";
+          if (logoutBtn) logoutBtn.style.display = "inline-flex";
+        } else {
+          banner.classList.add("is-guest");
+          text.textContent = "目前身分：訪客試玩";
+          scope.textContent = "詞彙島＋四式運算島";
+          if (logoutBtn) logoutBtn.style.display = "none";
+        }
+
+        if (emailInput) emailInput.value = authSession.role === "email" ? authSession.email : "";
+        if (nameInput) nameInput.value = authSession.role === "guest" ? "" : (authSession.displayName || "");
+        if (adminNote) {
+          const configured = Boolean(ADMIN_CONFIG.passcodeSha256);
+          adminNote.innerHTML = configured
+            ? "Admin 口令雜湊已啟用，輸入管理員帳號與口令即可解鎖全部權限。"
+            : "已預留 <code>ADMIN_CONFIG</code>（Email 白名單與 SHA-256 口令雜湊，唔寫死明文密碼）。設定後即可由此解鎖全部功能與未來新星球。";
+        }
+      }
+
+      function promptLoginForIsland(islandName) {
+        syncAuthModalUI();
+        openModal("modal-account");
+        showToast(`「${islandName}」需要登入 Email 或 Admin 先可以玩呀 🧶`);
+      }
+
+      function afterAuthChange(toastMsg) {
+        applyAuthToStorage();
+        refreshHud(false);
+        if (currentView === "english-hub") {
+          renderEnglishHub();
+        } else if (currentView === "math-hub") {
+          renderMathHub();
+        } else if (currentView === "math") {
+          if (!canAccessMathIsland(selectedMathIsland)) {
+            selectedMathIsland = "num-ops";
+            navigate("math-hub");
+          } else {
+            startMathGame(selectedMathIsland, selectedMathTier);
+          }
+        } else if (
+          ["phonics", "tense", "preposition", "grammar", "reading"].includes(currentView) &&
+          !canAccessEnglishIsland(currentView)
+        ) {
+          navigate("english-hub");
+        }
+        syncAuthModalUI();
+        if (toastMsg) showToast(toastMsg);
+      }
+
       /* ---------- View Navigation ---------- */
       let isPlanetTransitioning = false;
       let planetTransitionTimer = null;
@@ -2901,6 +3331,16 @@
       }
 
       function navigate(viewKey) {
+        if (["vocab", "phonics", "tense", "preposition", "grammar", "reading"].includes(viewKey) && !canAccessEnglishIsland(viewKey)) {
+          const meta = ISLANDS.find((x) => x.key === viewKey);
+          promptLoginForIsland(meta ? meta.name : viewKey);
+          return;
+        }
+        if (viewKey === "math" && !canAccessMathIsland(selectedMathIsland)) {
+          const meta = MATH_ISLANDS.find((x) => x.key === selectedMathIsland);
+          promptLoginForIsland(meta ? meta.name : selectedMathIsland);
+          return;
+        }
         currentView = viewKey;
         if (viewKey === "galaxy") {
           resetGalaxyPlanets();
@@ -3008,8 +3448,9 @@
         const grid = $("island-grid");
         grid.innerHTML = ISLANDS.map((isl) => {
           const stat = (progress.islands && progress.islands[isl.key]) || { stars: 0, solved: 0 };
+          const locked = !canAccessEnglishIsland(isl.key);
           return `
-            <button class="island-card" type="button" data-open-island="${isl.key}">
+            <button class="island-card ${locked ? "is-auth-locked" : ""}" type="button" data-open-island="${isl.key}">
               <div class="island-card-media">
                 <img class="island-card-scene" src="${isl.image}" alt="${escapeHtml(isl.name)}場景" loading="lazy">
                 ${isl.showMiniDoll ? `<img class="island-card-mini-doll" src="assets/sprites/doll-happy.png" alt="" aria-hidden="true">` : ""}
@@ -3017,6 +3458,7 @@
                   <img src="assets/sprites/star-badge.png" alt="">
                   <span>${stat.stars}</span>
                 </span>
+                ${locked ? `<span class="island-lock-pill">🔒 登入解鎖</span>` : ""}
               </div>
               <div class="island-card-body">
                 <div class="island-card-title">
@@ -3025,8 +3467,8 @@
                 </div>
                 <div class="island-card-desc">${escapeHtml(isl.desc)}</div>
                 <div class="island-card-foot">
-                  <span>已完成 ${stat.solved} 題</span>
-                  <span>進入島嶼 ›</span>
+                  <span>${locked ? "訪客模式暫未開放" : `已完成 ${stat.solved} 題`}</span>
+                  <span>${locked ? "登入解鎖 ›" : "進入島嶼 ›"}</span>
                 </div>
               </div>
             </button>
@@ -3034,7 +3476,15 @@
         }).join("");
 
         grid.querySelectorAll("[data-open-island]").forEach((btn) => {
-          btn.addEventListener("click", () => navigate(btn.getAttribute("data-open-island")));
+          btn.addEventListener("click", () => {
+            const key = btn.getAttribute("data-open-island");
+            if (!canAccessEnglishIsland(key)) {
+              const meta = ISLANDS.find((x) => x.key === key);
+              promptLoginForIsland(meta ? meta.name : key);
+              return;
+            }
+            navigate(key);
+          });
         });
       }
 
@@ -3052,14 +3502,16 @@
         if (!grid) return;
         grid.innerHTML = MATH_ISLANDS.map((isl) => {
           const stat = (progress.islands && progress.islands[`math-${isl.key}`]) || { stars: 0, solved: 0 };
+          const locked = !canAccessMathIsland(isl.key);
           return `
-            <button class="island-card" type="button" data-open-math="${isl.key}">
+            <button class="island-card ${locked ? "is-auth-locked" : ""}" type="button" data-open-math="${isl.key}">
               <div class="island-card-media">
                 <img class="island-card-scene" src="${isl.image}" alt="${escapeHtml(isl.name)}微縮場景" loading="lazy">
                 <span class="island-card-badge">
                   <img src="assets/sprites/star-badge.png" alt="">
                   <span>${stat.stars}</span>
                 </span>
+                ${locked ? `<span class="island-lock-pill">🔒 登入解鎖</span>` : ""}
               </div>
               <div class="island-card-body">
                 <div class="island-card-title">
@@ -3068,8 +3520,8 @@
                 </div>
                 <div class="island-card-desc">${escapeHtml(isl.desc)}</div>
                 <div class="island-card-foot">
-                  <span>已完成 ${stat.solved} 題</span>
-                  <span>進入島嶼 ›</span>
+                  <span>${locked ? "訪客模式暫未開放" : `已完成 ${stat.solved} 題`}</span>
+                  <span>${locked ? "登入解鎖 ›" : "進入島嶼 ›"}</span>
                 </div>
               </div>
             </button>
@@ -3078,7 +3530,13 @@
 
         grid.querySelectorAll("[data-open-math]").forEach((btn) => {
           btn.addEventListener("click", () => {
-            selectedMathIsland = btn.getAttribute("data-open-math");
+            const key = btn.getAttribute("data-open-math");
+            if (!canAccessMathIsland(key)) {
+              const meta = MATH_ISLANDS.find((x) => x.key === key);
+              promptLoginForIsland(meta ? meta.name : key);
+              return;
+            }
+            selectedMathIsland = key;
             navigate("math");
           });
         });
@@ -3089,13 +3547,19 @@
         if (!box) return;
         box.innerHTML = MATH_ISLANDS.map((isl) => {
           const active = isl.key === selectedMathIsland;
-          return `<button type="button" role="tab" aria-selected="${active ? "true" : "false"}" class="seg-btn ${active ? "active" : ""}" data-switch-math="${isl.key}">${isl.emoji} ${escapeHtml(isl.name)}</button>`;
+          const locked = !canAccessMathIsland(isl.key);
+          return `<button type="button" role="tab" aria-selected="${active ? "true" : "false"}" class="seg-btn ${active ? "active" : ""}" data-switch-math="${isl.key}">${locked ? "🔒 " : `${isl.emoji} `}${escapeHtml(isl.name)}</button>`;
         }).join("");
 
         box.querySelectorAll("[data-switch-math]").forEach((btn) => {
           btn.addEventListener("click", () => {
             const nextKey = btn.getAttribute("data-switch-math");
             if (nextKey === selectedMathIsland) return;
+            if (!canAccessMathIsland(nextKey)) {
+              const meta = MATH_ISLANDS.find((x) => x.key === nextKey);
+              promptLoginForIsland(meta ? meta.name : nextKey);
+              return;
+            }
             selectedMathIsland = nextKey;
             startMathGame(selectedMathIsland, selectedMathTier);
           });
@@ -3103,7 +3567,13 @@
       }
 
       async function startMathGame(islandKey, tierKey) {
-        selectedMathIsland = islandKey || selectedMathIsland || "num-ops";
+        const targetIsland = islandKey || selectedMathIsland || "num-ops";
+        if (!canAccessMathIsland(targetIsland)) {
+          const meta = MATH_ISLANDS.find((x) => x.key === targetIsland);
+          promptLoginForIsland(meta ? meta.name : targetIsland);
+          return;
+        }
+        selectedMathIsland = targetIsland;
         selectedMathTier = tierKey || selectedMathTier || "easy";
         const seq = ++mathLoadSeq;
 
@@ -4083,36 +4553,85 @@
       });
 
       $("btn-account").addEventListener("click", () => {
-        const ctx = window.LPStorage.getAccountContext();
-        $("acct-name-input").value = ctx.displayName || "小探險家";
-        $("acct-id-input").value = ctx.mode === "guest" ? "" : ctx.ownerUserId;
+        syncAuthModalUI();
         openModal("modal-account");
       });
 
-      $("btn-acct-save").addEventListener("click", () => {
-        const displayName = $("acct-name-input").value.trim() || "小探險家";
-        const ownerUserId = $("acct-id-input").value.trim();
-        if (ownerUserId) {
-          window.LPStorage.bindAccountSession({ ownerUserId, profileId: "default", displayName });
-          showToast(`已切換至「${displayName}」獨立分桶`);
-        } else {
-          window.LPStorage.clearAccountSession();
-          showToast("已返回訪客模式");
+      $("btn-auth-google").addEventListener("click", () => {
+        showToast("Google 登入即將開放，暫時請用 Email 登入或訪客試玩 🧶");
+      });
+
+      $("btn-auth-facebook").addEventListener("click", () => {
+        showToast("Facebook 登入即將開放，暫時請用 Email 登入或訪客試玩 🧶");
+      });
+
+      $("auth-email-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const email = $("acct-email-input").value.trim().toLowerCase();
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          showToast("請輸入有效嘅 Email 地址呀");
+          $("acct-email-input").focus();
+          return;
         }
-        refreshHud(false);
-        if (currentView === "english-hub") renderEnglishHub();
-        if (currentView === "math-hub") renderMathHub();
-        if (currentView === "math") startMathGame(selectedMathIsland, selectedMathTier);
+        const customName = $("acct-name-input").value.trim();
+        const displayName = customName || email.split("@")[0].slice(0, 20);
+        persistAuthSession({
+          role: "email",
+          provider: "email",
+          email,
+          displayName,
+          chosen: true
+        });
+        afterAuthChange(`歡迎返嚟 ${displayName}！已解鎖全部 12 個島嶼 ✨`);
         closeModal("modal-account");
       });
 
+      function enterGuestMode(msg) {
+        persistAuthSession({
+          role: "guest",
+          provider: "guest",
+          email: "",
+          displayName: "訪客",
+          chosen: true
+        });
+        afterAuthChange(msg || "已進入訪客試玩（開放詞彙島＋四式運算島）");
+        closeModal("modal-account");
+      }
+
       $("btn-acct-guest").addEventListener("click", () => {
-        window.LPStorage.clearAccountSession();
-        refreshHud(false);
-        if (currentView === "english-hub") renderEnglishHub();
-        if (currentView === "math-hub") renderMathHub();
-        if (currentView === "math") startMathGame(selectedMathIsland, selectedMathTier);
-        showToast("已返回訪客模式");
+        enterGuestMode("已進入訪客試玩（開放詞彙島＋四式運算島）");
+      });
+
+      $("btn-acct-logout").addEventListener("click", () => {
+        enterGuestMode("已登出並返回訪客模式");
+      });
+
+      $("auth-admin-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const adminId = $("admin-id-input").value.trim().toLowerCase();
+        const passcode = $("admin-pass-input").value;
+        if (!ADMIN_CONFIG.passcodeSha256) {
+          showToast("Admin 口令尚未設定（請先於 ADMIN_CONFIG 設定 SHA-256 hash）；暫時請用 Email 登入");
+          return;
+        }
+        if (ADMIN_CONFIG.allowedEmails.length > 0 && !ADMIN_CONFIG.allowedEmails.includes(adminId)) {
+          showToast("此帳號不在 Admin 白名單內");
+          return;
+        }
+        const digest = await sha256Hex(passcode);
+        if (!digest || digest !== ADMIN_CONFIG.passcodeSha256.toLowerCase()) {
+          showToast("Admin 口令唔啱，請再試一次");
+          return;
+        }
+        persistAuthSession({
+          role: "admin",
+          provider: "admin",
+          email: adminId || "admin",
+          displayName: "Admin",
+          chosen: true
+        });
+        $("admin-pass-input").value = "";
+        afterAuthChange("👑 已進入 Admin 管理員模式，全部權限已解鎖！");
         closeModal("modal-account");
       });
 
@@ -4214,10 +4733,15 @@
       }
 
       /* Init */
+      const hasChosenAuth = loadAuthSession();
       refreshHud(false);
       syncFilterButtons();
       syncMathTierButtons();
       syncBgmUI();
+      syncAuthModalUI();
+      if (!hasChosenAuth) {
+        openModal("modal-account");
+      }
     })();
   </script>
 </body>
