@@ -2135,21 +2135,15 @@
             <img class="hub-planet-thumb" src="assets/galaxy/planet-english-active.png" alt="英文星">
             <div>
               <h2 id="hub-heading" class="hub-title">英文星 · 6 大毛線島嶼</h2>
-              <p class="hub-desc">先揀年級同難度，再點入島嶼開始收集星星。</p>
+              <p class="hub-desc">揀好難度，再點入島嶼開始收集星星。</p>
             </div>
           </div>
 
           <div class="filter-row">
-            <div class="segmented-group" role="group" aria-label="年級選擇">
-              <button class="seg-btn" type="button" data-grade="ALL">全部</button>
-              <button class="seg-btn" type="button" data-grade="P1-P2">P1-P2</button>
-              <button class="seg-btn" type="button" data-grade="P3-P4">P3-P4</button>
-              <button class="seg-btn" type="button" data-grade="P5-P6">P5-P6</button>
-            </div>
-            <div class="segmented-group" role="group" aria-label="難度選擇">
-              <button class="seg-btn" type="button" data-tier="easy">初階</button>
-              <button class="seg-btn" type="button" data-tier="medium">進階</button>
-              <button class="seg-btn" type="button" data-tier="hard">挑戰</button>
+            <div class="segmented-group" role="group" aria-label="英文難度選擇">
+              <button class="seg-btn" type="button" data-tier="easy">初階 P1-P2</button>
+              <button class="seg-btn" type="button" data-tier="medium">進階 P3-P4</button>
+              <button class="seg-btn" type="button" data-tier="hard">挑戰 P5-P6</button>
             </div>
           </div>
         </div>
@@ -2615,6 +2609,7 @@
       };
 
       const TIER_LABELS = { easy: "初階", medium: "進階", hard: "挑戰" };
+      const TIER_GRADE_MAP = { easy: "P1-P2", medium: "P3-P4", hard: "P5-P6" };
 
       /* 非破壞性過濾：僅挑選可猜解嘅純英文字詞，絕不改動 data/words.js */
       function buildCleanWordBank(rawBank) {
@@ -2631,8 +2626,8 @@
 
       /* ---------- UI State ---------- */
       let currentView = "galaxy";
-      let selectedGrade = "ALL";
       let selectedTier = "easy";
+      let selectedGrade = TIER_GRADE_MAP[selectedTier];
       let selectedCategory = "ALL";
       let selectedMathIsland = "num-ops";
       let selectedMathTier = "easy";
@@ -2994,9 +2989,7 @@
       }
 
       function syncFilterButtons() {
-        document.querySelectorAll("[data-grade]").forEach((btn) => {
-          btn.classList.toggle("active", btn.getAttribute("data-grade") === selectedGrade);
-        });
+        selectedGrade = TIER_GRADE_MAP[selectedTier] || "P1-P2";
         document.querySelectorAll("[data-tier]").forEach((btn) => {
           btn.classList.toggle("active", btn.getAttribute("data-tier") === selectedTier);
         });
@@ -3992,15 +3985,10 @@
         });
       });
 
-      document.querySelectorAll("[data-grade]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          selectedGrade = btn.getAttribute("data-grade");
-          syncFilterButtons();
-        });
-      });
       document.querySelectorAll("[data-tier]").forEach((btn) => {
         btn.addEventListener("click", () => {
           selectedTier = btn.getAttribute("data-tier");
+          selectedGrade = TIER_GRADE_MAP[selectedTier] || "P1-P2";
           syncFilterButtons();
         });
       });
