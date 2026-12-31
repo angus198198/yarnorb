@@ -383,9 +383,334 @@
     return wrapSvg(inner, 360, 186, defs, "方格等積變形參考圖");
   }
 
+  /* ---------- Algebra SVG Renderers (Balance Scale, Dual Clue, Sequence) ---------- */
+  function renderPanChips(chips, panCenterX, panY) {
+    // chips: array of { text, unknown?: boolean, w?: number }
+    if (!chips.length) return "";
+    const gap = 5;
+    const h = 28;
+    const computed = chips.map((c) => {
+      const len = String(c.text).length;
+      const w = c.w || Math.max(30, Math.min(84, len * 11.5 + 14));
+      return { ...c, w };
+    });
+    // Pack into 1 row if fits <= 128px, else 2 neat stacked rows
+    const totalW = computed.reduce((s, c) => s + c.w, 0) + gap * (computed.length - 1);
+    const drawRow = (row, yBottom) => {
+      const rw = row.reduce((s, c) => s + c.w, 0) + gap * (row.length - 1);
+      let x = panCenterX - rw / 2;
+      let out = "";
+      for (const c of row) {
+        const fill = c.unknown ? C.goldFill : C.tealFill;
+        const stroke = c.unknown ? C.goldStroke : C.tealStroke;
+        const txFill = c.unknown ? C.goldStroke : C.tealStroke;
+        out += `<rect x="${x.toFixed(1)}" y="${(yBottom - h).toFixed(1)}" width="${c.w}" height="${h}" rx="8" fill="${fill}" stroke="${stroke}" stroke-width="2"/>`;
+        out += lbl((x + c.w / 2).toFixed(1), (yBottom - h / 2).toFixed(1), c.text, { size: c.w < 36 ? 12 : 12.5, fill: txFill });
+        x += c.w + gap;
+      }
+      return out;
+    };
+
+    if (totalW <= 128 || computed.length === 1) {
+      return drawRow(computed, panY - 4);
+    }
+    const split = Math.ceil(computed.length / 2);
+    return drawRow(computed.slice(0, split), panY - 4) + drawRow(computed.slice(split), panY - 4 - h - 4);
+  }
+
+  function svgBalanceScale({ leftChips, rightChips, titleText = "天平左右平衡" }) {
+    const lx = 96;
+    const rx = 264;
+    const beamY = 128;
+    const panY = 114;
+    const baseY = 166;
+    const pivotX = 180;
+
+    let inner = "";
+    // Fulcrum base & triangle stand
+    inner += `<rect x="130" y="${baseY}" width="100" height="10" rx="5" fill="#d8c4a6" stroke="#8a6d52" stroke-width="1.8"/>`;
+    inner += `<polygon points="${pivotX},${beamY - 2} ${pivotX - 24},${baseY} ${pivotX + 24},${baseY}" fill="#f1e1c4" stroke="#8a6d52" stroke-width="2" stroke-linejoin="round"/>`;
+    // Horizontal balance beam
+    inner += `<line x1="${lx}" y1="${beamY}" x2="${rx}" y2="${beamY}" stroke="${C.tealStroke}" stroke-width="6" stroke-linecap="round"/>`;
+    // Pivot brass circle + equals badge
+    inner += `<circle cx="${pivotX}" cy="${beamY}" r="9" fill="${C.goldFill}" stroke="${C.goldStroke}" stroke-width="2.4"/>`;
+    inner += `<circle cx="${pivotX}" cy="${beamY - 30}" r="14" fill="${C.white}" stroke="${C.tealStroke}" stroke-width="2"/>`;
+    inner += lbl(pivotX, beamY - 30, "=", { size: 17, fill: C.tealStroke });
+
+    // Pan supports & bowls
+    for (const px of [lx, rx]) {
+      inner += `<line x1="${px}" y1="${beamY - 2}" x2="${px}" y2="${panY + 4}" stroke="#8a6d52" stroke-width="2.6"/>`;
+      inner += `<path d="M ${px - 68} ${panY} Q ${px} ${panY + 14} ${px + 68} ${panY}" fill="none" stroke="#8a6d52" stroke-width="3" stroke-linecap="round"/>`;
+    }
+
+    // Weight chips on left and right pans
+    inner += renderPanChips(leftChips, lx, panY - 1);
+    inner += renderPanChips(rightChips, rx, panY - 1);
+
+    if (titleText) inner += lbl(180, 21, titleText, { size: 12.2, fill: C.textSoft });
+    return wrapSvg(inner, 360, 192, "", "天平平衡參考圖");
+  }
+
+  function svgDualBalance({ line1, line2, askText, titleText = "兩組天平線索" }) {
+    let inner = "";
+    if (titleText) inner += lbl(180, 22, titleText, { size: 12.5, fill: C.textSoft });
+    // Card 1
+    inner += `<rect x="34" y="42" width="292" height="44" rx="14" fill="${C.tealFill}" stroke="${C.tealStroke}" stroke-width="2"/>`;
+    inner += lbl(62, 64, "①", { size: 14, fill: C.tealStroke });
+    inner += lbl(190, 64, line1, { size: 17, fill: C.text });
+    // Card 2
+    inner += `<rect x="34" y="96" width="292" height="44" rx="14" fill="${C.goldFill}" stroke="${C.goldStroke}" stroke-width="2"/>`;
+    inner += lbl(62, 118, "②", { size: 14, fill: C.goldStroke });
+    inner += lbl(190, 118, line2, { size: 17, fill: C.text });
+    // Question pill
+    inner += lbl(180, 162, askText, { size: 14.5, fill: C.coral });
+    return wrapSvg(inner, 360, 188, "", "天平代換線索圖");
+  }
+
+  function svgSequenceTrack(items, titleText = "觀察相鄰數字變化規律") {
+    const n = items.length;
+    const gap = n >= 5 ? 64 : 74;
+    const startX = 180 - ((n - 1) * gap) / 2;
+    const y = 104;
+    let inner = "";
+    if (titleText) inner += lbl(180, 28, titleText, { size: 12.5, fill: C.textSoft });
+
+    // Connecting dashed yarn line + arrows
+    for (let i = 0; i < n - 1; i += 1) {
+      const x1 = startX + i * gap + 22;
+      const x2 = startX + (i + 1) * gap - 22;
+      inner += `<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="${C.goldStroke}" stroke-width="2" stroke-dasharray="4 3"/>`;
+      inner += `<path d="M ${x2 - 5} ${y - 4} L ${x2} ${y} L ${x2 - 5} ${y + 4}" fill="none" stroke="${C.goldStroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
+    }
+
+    for (let i = 0; i < n; i += 1) {
+      const cx = startX + i * gap;
+      const isQ = items[i] === "?" || items[i] === "？";
+      inner += `<circle cx="${cx}" cy="${y}" r="22" fill="${isQ ? C.goldFill : C.tealFill}" stroke="${isQ ? C.coral : C.tealStroke}" stroke-width="${isQ ? 2.6 : 2.2}" ${isQ ? `stroke-dasharray="5 3"` : ""}/>`;
+      inner += lbl(cx, y, isQ ? "?" : String(items[i]), { size: isQ ? 17 : 14.5, fill: isQ ? C.coral : C.text });
+    }
+
+    inner += lbl(180, 152, "找出「?」應該填幾多", { size: 12, fill: C.textSoft });
+    return wrapSvg(inner, 360, 184, "", "數列規律參考圖");
+  }
+
+  function makeRepeatedVarChips(k, varLabel) {
+    const count = Number(k) || 1;
+    if (count <= 4) {
+      return Array.from({ length: count }, () => ({ text: varLabel, unknown: true, w: 30 }));
+    }
+    return [{ text: `${count}${varLabel}`, unknown: true, w: 54 }];
+  }
+
+  function buildAlgebraSvg(q) {
+    const stem = String(q.stem || "");
+    const tag = String(q.topic_tag || "");
+    const nums = [...stem.matchAll(/(\d+)/g)].map((m) => Number(m[1]));
+
+    if (tag === "天平加減求未知" && nums.length >= 2) {
+      return svgBalanceScale({
+        leftChips: [{ text: "□", unknown: true, w: 36 }, { text: `+ ${nums[0]}` }],
+        rightChips: [{ text: `${nums[1]}` }],
+        titleText: "天平平衡：□ + " + nums[0] + " = " + nums[1]
+      });
+    }
+
+    if (tag === "天平倍數求未知" && nums.length >= 2) {
+      return svgBalanceScale({
+        leftChips: makeRepeatedVarChips(nums[0], "□"),
+        rightChips: [{ text: `${nums[1]} 克` }],
+        titleText: `左盤有 ${nums[0]} 個相同砝碼`
+      });
+    }
+
+    if (tag === "天平兩邊相等" && nums.length >= 3) {
+      return svgBalanceScale({
+        leftChips: [{ text: `${nums[0]}` }, { text: `+ ${nums[1]}` }],
+        rightChips: [{ text: `${nums[2]}` }, { text: "□", unknown: true, w: 36 }],
+        titleText: "天平平衡：左右兩盤相等"
+      });
+    }
+
+    if (tag === "天平兩步平衡") {
+      const m = stem.match(/左盤有 (\d+) 個相同嘅 ([a-z]) 砝碼加 (\d+) 克，右盤總共重 (\d+) 克/);
+      if (m) {
+        return svgBalanceScale({
+          leftChips: [...makeRepeatedVarChips(Number(m[1]), m[2]), { text: `+ ${m[3]}` }],
+          rightChips: [{ text: `${m[4]} 克` }],
+          titleText: `列式：${m[1]}${m[2]} + ${m[3]} = ${m[4]}`
+        });
+      }
+    }
+
+    if (tag === "雙邊未知數天平") {
+      const m = stem.match(/左盤係 (\d+)([a-z]) \+ (\d+)，右盤係 (\d*)([a-z]) \+ (\d+)/);
+      if (m) {
+        const a = Number(m[1]), v = m[2], b = Number(m[3]), c = m[4] ? Number(m[4]) : 1, d = Number(m[6]);
+        return svgBalanceScale({
+          leftChips: [{ text: `${a}${v}`, unknown: true }, { text: `+ ${b}` }],
+          rightChips: [{ text: c === 1 ? v : `${c}${v}`, unknown: true }, { text: `+ ${d}` }],
+          titleText: "兩邊都有未知數，可以同時拿走一樣嘅！"
+        });
+      }
+    }
+
+    if (tag === "兩步一元一次方程") {
+      const m = stem.match(/(\d+)([a-z])\s*([+−])\s*(\d+)\s*=\s*(\d+)/);
+      if (m) {
+        return svgBalanceScale({
+          leftChips: [{ text: `${m[1]}${m[2]}`, unknown: true }, { text: `${m[3]} ${m[4]}` }],
+          rightChips: [{ text: m[5] }],
+          titleText: `天平平衡方程：求 ${m[2]}`
+        });
+      }
+    }
+
+    if (tag === "括號簡易方程") {
+      const m = stem.match(/(\d+)\(([a-z])\s*([+−])\s*(\d+)\)\s*=\s*(\d+)/);
+      if (m) {
+        return svgBalanceScale({
+          leftChips: [{ text: `${m[1]}(${m[2]} ${m[3]} ${m[4]})`, unknown: true, w: 86 }],
+          rightChips: [{ text: m[5] }],
+          titleText: `兩邊先除以 ${m[1]} 試下！`
+        });
+      }
+    }
+
+    if (tag === "分數係數簡易方程") {
+      const m = stem.match(/([a-z])\/(\d+)\s*\+\s*(\d+)\s*=\s*(\d+)/);
+      if (m) {
+        return svgBalanceScale({
+          leftChips: [{ text: `${m[1]}/${m[2]}`, unknown: true }, { text: `+ ${m[3]}` }],
+          rightChips: [{ text: m[4] }],
+          titleText: `先減去 ${m[3]}，再乘以 ${m[2]}`
+        });
+      }
+    }
+
+    if (tag === "簡易加減方程") {
+      const m = stem.match(/([a-z])\s*([+−])\s*(\d+)\s*=\s*(\d+)/);
+      if (m) {
+        return svgBalanceScale({
+          leftChips: [{ text: m[1], unknown: true, w: 34 }, { text: `${m[2]} ${m[3]}` }],
+          rightChips: [{ text: m[4] }],
+          titleText: `天平平衡：求 ${m[1]}`
+        });
+      }
+    }
+
+    if (tag === "簡易乘除方程") {
+      const mul = stem.match(/(\d+)([a-z])\s*=\s*(\d+)/);
+      if (mul) {
+        return svgBalanceScale({
+          leftChips: makeRepeatedVarChips(Number(mul[1]), mul[2]),
+          rightChips: [{ text: mul[3] }],
+          titleText: `天平平衡：${mul[1]}${mul[2]} = ${mul[3]}`
+        });
+      }
+      const div = stem.match(/([a-z])\s*÷\s*(\d+)\s*=\s*(\d+)/);
+      if (div) {
+        return svgBalanceScale({
+          leftChips: [{ text: `${div[1]} ÷ ${div[2]}`, unknown: true, w: 68 }],
+          rightChips: [{ text: div[3] }],
+          titleText: `兩邊同時乘以 ${div[2]}`
+        });
+      }
+    }
+
+    if (tag === "簡易算式求未知數") {
+      const vm = stem.match(/設原有 ([a-z])/);
+      const v = vm ? vm[1] : "x";
+      if (nums.length >= 2) {
+        return svgBalanceScale({
+          leftChips: [{ text: v, unknown: true, w: 34 }, { text: `+ ${nums[0]}` }],
+          rightChips: [{ text: `${nums[1]}` }],
+          titleText: `列成天平方程：${v} + ${nums[0]} = ${nums[1]}`
+        });
+      }
+    }
+
+    if (tag === "一元一次方程應用" || tag === "一元一次簡易方程") {
+      const vm = stem.match(/\$([a-z])/);
+      const v = vm ? vm[1] : "y";
+      if (nums.length >= 3) {
+        return svgBalanceScale({
+          leftChips: [{ text: `${nums[0]}${v}`, unknown: true }, { text: `+ ${nums[1]}` }],
+          rightChips: [{ text: `$${nums[2]}` }],
+          titleText: `列方程：${nums[0]}${v} + ${nums[1]} = ${nums[2]}`
+        });
+      }
+    }
+
+    if (tag === "減法求未知數" && nums.length >= 2) {
+      if (stem.includes("拎走咗")) {
+        return svgBalanceScale({
+          leftChips: [{ text: "□", unknown: true, w: 34 }, { text: `− ${nums[0]}` }],
+          rightChips: [{ text: `${nums[1]}` }],
+          titleText: `□ − ${nums[0]} = ${nums[1]}`
+        });
+      }
+      return svgBalanceScale({
+        leftChips: [{ text: `${nums[0]}` }, { text: "− □", unknown: true, w: 46 }],
+        rightChips: [{ text: `${nums[1]}` }],
+        titleText: `${nums[0]} − □ = ${nums[1]}`
+      });
+    }
+
+    if (tag === "代數式代入求值") {
+      const m = stem.match(/當 ([a-z]) = (\d+) 時，求 (\d+)([a-z]) ([+−]) (\d+)/);
+      if (m) {
+        return svgDualBalance({
+          line1: `${m[1]} = ${m[2]}`,
+          line2: `${m[3]}${m[4]} ${m[5]} ${m[6]} = ?`,
+          askText: `把 ${m[1]} 換成 ${m[2]} 再計算！`,
+          titleText: "代數代入小卡"
+        });
+      }
+    }
+
+    if (tag === "圖形規律與填數") {
+      const m = stem.match(/如果 (\S+) \+ (\S+) = (\d+)，而且 (\S+) \+ (\S+) = (\d+)，咁 (\S+) 代表幾多/);
+      if (m) {
+        return svgDualBalance({
+          line1: `${m[1]} + ${m[2]} = ${m[3]}`,
+          line2: `${m[4]} + ${m[5]} = ${m[6]}`,
+          askText: `求 ${m[7]} = ?`
+        });
+      }
+    }
+
+    if (tag === "雙變數天平代換") {
+      const m = stem.match(/[：:]\s*(\S+) \+ (\S+) = (\d+)，而 (\S+) \+ (\S+) \+ (\S+) = (\d+)。請問 (\S+) 代表幾多/);
+      if (m) {
+        return svgDualBalance({
+          line1: `${m[1]} + ${m[2]} = ${m[3]}`,
+          line2: `${m[4]} + ${m[5]} + ${m[6]} = ${m[7]}`,
+          askText: `兩式相減，先搵出多出嚟嗰粒！求 ${m[8]} = ?`
+        });
+      }
+    }
+
+    if (tag === "數列規律填數") {
+      const m = stem.match(/[：:]([^，。]+)$/);
+      if (m) {
+        const parts = m[1].split("、").map((s) => s.trim()).filter(Boolean);
+        if (parts.length >= 3) {
+          return svgSequenceTrack(
+            parts,
+            stem.includes("倍數") ? "觀察倍數變化規律" : (stem.includes("間隔") ? "觀察相鄰差嘅變化" : "觀察相鄰數字規律")
+          );
+        }
+      }
+    }
+
+    return "";
+  }
+
   /* ---------- Main Dispatcher ---------- */
   function buildSvgForQuestion(q) {
-    if (!q || q.island !== "shape-space") return "";
+    if (!q) return "";
+    if (q.island === "algebra") return buildAlgebraSvg(q);
+    if (q.island !== "shape-space") return "";
     const stem = String(q.stem || "");
     const tag = String(q.topic_tag || "");
     const nums = [...stem.matchAll(/(\d+)/g)].map((m) => Number(m[1]));
