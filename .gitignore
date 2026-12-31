@@ -5,3 +5,4 @@ inputs/raw-scans/
 inputs/seed-batch.json
 inputs/math-seed-batch.json
 inputs/math-*-batch-*.json
+inputs/*-spec.json
