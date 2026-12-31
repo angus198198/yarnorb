@@ -440,6 +440,21 @@
       color: #2c6770;
     }
 
+    .math-diagram-wrap {
+      display: flex;
+      justify-content: center;
+      margin: 0 auto 14px;
+      max-width: 420px;
+      width: 100%;
+    }
+
+    .math-svg-diagram {
+      width: 100%;
+      height: auto;
+      display: block;
+      filter: drop-shadow(0 6px 14px rgba(77, 57, 42, 0.08));
+    }
+
     /* ---------- Galaxy Planet Centering & Swap Transition ---------- */
     #view-galaxy.is-transitioning .planet-node {
       animation: none !important;
@@ -2170,6 +2185,7 @@
               <button id="math-reset-seen-btn" class="btn-yarn btn-yarn-sm" type="button" style="display:none;">重置本組紀錄 ↻</button>
             </div>
             <div id="math-stem" class="math-stem-box">載入中...</div>
+            <div id="math-diagram-wrap" class="math-diagram-wrap" style="display:none;"></div>
             <div id="math-options" class="options-grid"></div>
             <div id="math-result"></div>
           </div>
@@ -2471,6 +2487,7 @@
   <script src="data/reading-bank.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/bank-loader.js"></script>
+  <script src="js/math-diagrams.js"></script>
   <script src="js/speech.js"></script>
   <script src="js/bgm.js"></script>
   <script src="js/game-vocab-hangman.js"></script>
@@ -3075,6 +3092,11 @@
         $("math-options").innerHTML = "";
         $("math-topic-pill").textContent = islMeta.tag;
         $("math-diagram-pill").style.display = "none";
+        const loadingDiagWrap = $("math-diagram-wrap");
+        if (loadingDiagWrap) {
+          loadingDiagWrap.innerHTML = "";
+          loadingDiagWrap.style.display = "none";
+        }
         $("math-reset-seen-btn").style.display = "none";
         renderResultBanner("math-result", null);
 
@@ -3137,6 +3159,20 @@
         resetBtn.style.display = prog.total > 0 && prog.seen >= prog.total ? "inline-flex" : "none";
 
         $("math-stem").textContent = q.stem || "";
+
+        const diagWrap = $("math-diagram-wrap");
+        if (diagWrap) {
+          const svg = window.LPMathDiagrams && typeof window.LPMathDiagrams.buildSvgForQuestion === "function"
+            ? window.LPMathDiagrams.buildSvgForQuestion(q)
+            : "";
+          if (svg) {
+            diagWrap.innerHTML = svg;
+            diagWrap.style.display = "flex";
+          } else {
+            diagWrap.innerHTML = "";
+            diagWrap.style.display = "none";
+          }
+        }
 
         const opts = Array.isArray(q.options) ? q.options : [];
         $("math-options").innerHTML = opts.map((opt) => {
