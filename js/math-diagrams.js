@@ -1,7 +1,9 @@
 /**
- * YarnOrb Math Planet — Inline SVG Geometry Diagram Renderer
- * Generates crisp, proportional, yarn-styled SVG reference diagrams for
- * shape-space (幾何拼砌島) area & perimeter questions directly from question text.
+ * YarnOrb Math Planet — Inline SVG Diagram Renderer
+ * Generates crisp, proportional, yarn-styled SVG reference diagrams for:
+ *   - shape-space (幾何拼砌島): area, perimeter, composite & grid-reshape diagrams
+ *   - algebra (天平代數島): function machines, I/O tables, matchstick/dot growth
+ *     patterns, bar models, number sequences, classic word-problem cards, & balance scales
  *
  * Zero external requests, zero database changes, and never leaks the final answer.
  */
@@ -470,28 +472,435 @@
   function svgSequenceTrack(items, titleText = "觀察相鄰數字變化規律") {
     const n = items.length;
     const gap = n >= 5 ? 64 : 74;
+    const r = 24;
     const startX = 180 - ((n - 1) * gap) / 2;
-    const y = 104;
+    const y = 102;
     let inner = "";
-    if (titleText) inner += lbl(180, 28, titleText, { size: 12.5, fill: C.textSoft });
+    if (titleText) inner += lbl(180, 26, titleText, { size: 12.5, fill: C.textSoft });
 
     // Connecting dashed yarn line + arrows
     for (let i = 0; i < n - 1; i += 1) {
-      const x1 = startX + i * gap + 22;
-      const x2 = startX + (i + 1) * gap - 22;
+      const x1 = startX + i * gap + r;
+      const x2 = startX + (i + 1) * gap - r;
       inner += `<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="${C.goldStroke}" stroke-width="2" stroke-dasharray="4 3"/>`;
       inner += `<path d="M ${x2 - 5} ${y - 4} L ${x2} ${y} L ${x2 - 5} ${y + 4}" fill="none" stroke="${C.goldStroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
     }
 
     for (let i = 0; i < n; i += 1) {
       const cx = startX + i * gap;
-      const isQ = items[i] === "?" || items[i] === "？";
-      inner += `<circle cx="${cx}" cy="${y}" r="22" fill="${isQ ? C.goldFill : C.tealFill}" stroke="${isQ ? C.coral : C.tealStroke}" stroke-width="${isQ ? 2.6 : 2.2}" ${isQ ? `stroke-dasharray="5 3"` : ""}/>`;
-      inner += lbl(cx, y, isQ ? "?" : String(items[i]), { size: isQ ? 17 : 14.5, fill: isQ ? C.coral : C.text });
+      const raw = String(items[i]);
+      const isQ = raw === "?" || raw === "？";
+      const fs = isQ ? 18 : (raw.length >= 3 ? 12.5 : 14.5);
+      inner += `<circle cx="${cx}" cy="${y}" r="${r}" fill="${isQ ? C.goldFill : C.tealFill}" stroke="${isQ ? C.coral : C.tealStroke}" stroke-width="${isQ ? 2.6 : 2.2}" ${isQ ? `stroke-dasharray="5 3"` : ""}/>`;
+      inner += lbl(cx, y, isQ ? "?" : raw, { size: fs, fill: isQ ? C.coral : C.text });
     }
 
     inner += lbl(180, 152, "找出「?」應該填幾多", { size: 12, fill: C.textSoft });
     return wrapSvg(inner, 360, 184, "", "數列規律參考圖");
+  }
+
+  /* ---------- New Diverse Algebra SVG Renderers ---------- */
+
+  function svgFunctionMachine({ rules, inputText, outputText, isReverse = false, titleText = "神奇數字機" }) {
+    const inUnknown = inputText === "?" || inputText === "？";
+    const outUnknown = outputText === "?" || outputText === "？";
+    const isTwo = rules.length >= 2;
+    let inner = "";
+    if (titleText) inner += lbl(180, 22, titleText, { size: 12.5, fill: C.textSoft });
+
+    // Input slot (left)
+    inner += `<rect x="16" y="64" width="68" height="48" rx="14" fill="${inUnknown ? C.goldFill : C.tealFill}" stroke="${inUnknown ? C.coral : C.tealStroke}" stroke-width="2.4" ${inUnknown ? `stroke-dasharray="5 3"` : ""}/>`;
+    inner += lbl(50, 50, "輸入", { size: 11, fill: C.textSoft });
+    inner += lbl(50, 88, inUnknown ? "?" : inputText, { size: inUnknown ? 19 : 16, fill: inUnknown ? C.coral : C.tealStroke });
+
+    // Left pipe arrow
+    inner += `<line x1="84" y1="88" x2="106" y2="88" stroke="${C.tealStroke}" stroke-width="3.2" stroke-linecap="round"/>`;
+    inner += `<polygon points="106,82 115,88 106,94" fill="${C.tealStroke}"/>`;
+
+    // Machine chassis (center)
+    inner += `<rect x="116" y="52" width="128" height="72" rx="16" fill="${C.goldFill}" stroke="${C.goldStroke}" stroke-width="2.6"/>`;
+    // Decorative brass rivets
+    for (const [rx, ry] of [[126, 61], [234, 61], [126, 115], [234, 115]]) {
+      inner += `<circle cx="${rx}" cy="${ry}" r="2.6" fill="${C.goldStroke}" opacity="0.65"/>`;
+    }
+    if (isTwo) {
+      inner += `<rect x="128" y="66" width="46" height="44" rx="10" fill="${C.white}" stroke="${C.goldStroke}" stroke-width="1.8"/>`;
+      inner += lbl(151, 88, rules[0], { size: 12.5, fill: C.text });
+      inner += lbl(180, 88, "→", { size: 14, fill: C.coral });
+      inner += `<rect x="186" y="66" width="46" height="44" rx="10" fill="${C.white}" stroke="${C.goldStroke}" stroke-width="1.8"/>`;
+      inner += lbl(209, 88, rules[1], { size: 12.5, fill: C.text });
+    } else {
+      inner += `<rect x="134" y="68" width="92" height="40" rx="11" fill="${C.white}" stroke="${C.goldStroke}" stroke-width="1.8"/>`;
+      inner += lbl(180, 88, rules[0], { size: 16, fill: C.text });
+    }
+
+    // Right pipe arrow
+    inner += `<line x1="244" y1="88" x2="266" y2="88" stroke="${C.tealStroke}" stroke-width="3.2" stroke-linecap="round"/>`;
+    inner += `<polygon points="266,82 275,88 266,94" fill="${C.tealStroke}"/>`;
+
+    // Output slot (right)
+    inner += `<rect x="276" y="64" width="68" height="48" rx="14" fill="${outUnknown ? C.goldFill : C.mintFill}" stroke="${outUnknown ? C.coral : C.mintStroke}" stroke-width="2.4" ${outUnknown ? `stroke-dasharray="5 3"` : ""}/>`;
+    inner += lbl(310, 50, "輸出", { size: 11, fill: C.textSoft });
+    inner += lbl(310, 88, outUnknown ? "?" : outputText, { size: outUnknown ? 19 : 16, fill: outUnknown ? C.coral : C.mintStroke });
+
+    // Bottom hint banner
+    if (isReverse) {
+      inner += `<path d="M 306 118 Q 180 154 56 118" fill="none" stroke="${C.coral}" stroke-width="2.2" stroke-dasharray="5 4"/>`;
+      inner += `<polygon points="54,116 61,126 65,117" fill="${C.coral}"/>`;
+      inner += `<rect x="114" y="143" width="132" height="24" rx="12" fill="${C.coralSoft}" stroke="${C.coral}" stroke-width="1.6"/>`;
+      inner += lbl(180, 155, "逆推：由輸出反計返轉頭", { size: 11, fill: C.coral });
+    } else {
+      inner += `<rect x="122" y="143" width="116" height="24" rx="12" fill="${C.white}" stroke="${C.border}" stroke-width="1.5"/>`;
+      inner += lbl(180, 155, "跟住規則計輸出", { size: 11.2, fill: C.textSoft });
+    }
+    return wrapSvg(inner, 360, 184, "", "數字機參考圖");
+  }
+
+  function svgIoTable({ pairs, targetX = null, askRule = false, headerX = "輸入 x", headerY = "輸出 y", titleText = "觀察輸入與輸出嘅規律" }) {
+    const cols = pairs.slice(0, 4).map(([x, y]) => ({ x: String(x), y: String(y), isQ: y === "?" || y === "？" }));
+    if (targetX != null) {
+      cols.push({ x: String(targetX), y: "?", isQ: true });
+    }
+    const nCols = cols.length;
+    const x0 = 18;
+    const y0 = 46;
+    const headW = 74;
+    const totalW = 324;
+    const dataW = (totalW - headW) / nCols;
+    const rowH = 38;
+
+    let inner = "";
+    if (titleText) inner += lbl(180, 24, titleText, { size: 12.5, fill: C.textSoft });
+
+    // Outer table rounded frame clip feel using stacked rects
+    inner += `<rect x="${x0}" y="${y0}" width="${totalW}" height="${rowH * 2}" rx="12" fill="${C.white}" stroke="${C.tealStroke}" stroke-width="2.2"/>`;
+    // Header col fill
+    inner += `<path d="M ${x0 + 12} ${y0} L ${x0 + headW} ${y0} L ${x0 + headW} ${y0 + rowH * 2} L ${x0 + 12} ${y0 + rowH * 2} Q ${x0} ${y0 + rowH * 2} ${x0} ${y0 + rowH * 2 - 12} L ${x0} ${y0 + 12} Q ${x0} ${y0} ${x0 + 12} ${y0} Z" fill="${C.tealFill}" stroke="none"/>`;
+    // Highlight any '?' column
+    cols.forEach((c, idx) => {
+      if (c.isQ) {
+        const cx = x0 + headW + idx * dataW;
+        const isLast = idx === nCols - 1;
+        if (isLast) {
+          inner += `<path d="M ${cx} ${y0} L ${cx + dataW - 12} ${y0} Q ${cx + dataW} ${y0} ${cx + dataW} ${y0 + 12} L ${cx + dataW} ${y0 + rowH * 2 - 12} Q ${cx + dataW} ${y0 + rowH * 2} ${cx + dataW - 12} ${y0 + rowH * 2} L ${cx} ${y0 + rowH * 2} Z" fill="${C.goldFill}" opacity="0.65"/>`;
+        } else {
+          inner += `<rect x="${cx}" y="${y0}" width="${dataW}" height="${rowH * 2}" fill="${C.goldFill}" opacity="0.65"/>`;
+        }
+      }
+    });
+
+    // Grid lines
+    inner += `<line x1="${x0}" y1="${y0 + rowH}" x2="${x0 + totalW}" y2="${y0 + rowH}" stroke="${C.tealStroke}" stroke-width="1.8"/>`;
+    inner += `<line x1="${x0 + headW}" y1="${y0}" x2="${x0 + headW}" y2="${y0 + rowH * 2}" stroke="${C.tealStroke}" stroke-width="1.8"/>`;
+    for (let i = 1; i < nCols; i += 1) {
+      const lx = x0 + headW + i * dataW;
+      inner += `<line x1="${lx}" y1="${y0}" x2="${lx}" y2="${y0 + rowH * 2}" stroke="${C.border}" stroke-width="1.5"/>`;
+    }
+
+    // Labels
+    inner += lbl(x0 + headW / 2, y0 + rowH / 2, headerX, { size: 12, fill: C.tealStroke });
+    inner += lbl(x0 + headW / 2, y0 + rowH * 1.5, headerY, { size: 12, fill: C.tealStroke });
+    cols.forEach((c, idx) => {
+      const cx = x0 + headW + (idx + 0.5) * dataW;
+      inner += lbl(cx, y0 + rowH / 2, c.x, { size: c.x.length >= 3 ? 12.5 : 14, fill: C.text });
+      inner += lbl(cx, y0 + rowH * 1.5, c.isQ ? "?" : c.y, {
+        size: c.isQ ? 17 : (c.y.length >= 3 ? 12.5 : 14),
+        fill: c.isQ ? C.coral : C.tealStroke
+      });
+    });
+
+    // Bottom formula / hint pill
+    if (askRule) {
+      inner += `<rect x="82" y="142" width="196" height="26" rx="13" fill="${C.coralSoft}" stroke="${C.coral}" stroke-width="1.6"/>`;
+      inner += lbl(180, 155, "搵出輸入同輸出嘅關係公式 ?", { size: 11.5, fill: C.coral });
+    } else {
+      inner += lbl(180, 152, "先睇相鄰輸出每次加／減幾多", { size: 11.8, fill: C.textSoft });
+    }
+    return wrapSvg(inner, 360, 182, "", "輸入輸出數表參考圖");
+  }
+
+  function drawMatchstickLine(x1, y1, x2, y2) {
+    return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#b87d3b" stroke-width="3.2" stroke-linecap="round"/>` +
+           `<circle cx="${x2.toFixed(1)}" cy="${y2.toFixed(1)}" r="2.6" fill="${C.coral}"/>`;
+  }
+
+  function drawMatchstickShape(kind, count, cx, cy) {
+    let out = "";
+    if (kind === "正方形") {
+      const s = count === 3 ? 18 : 22;
+      const sx = cx - (count * s) / 2;
+      const sy = cy - s / 2;
+      for (let i = 0; i < count; i += 1) {
+        const x = sx + i * s;
+        out += drawMatchstickLine(x, sy, x + s, sy);
+        out += drawMatchstickLine(x, sy + s, x + s, sy + s);
+        out += drawMatchstickLine(x + s, sy, x + s, sy + s);
+      }
+      out += drawMatchstickLine(sx, sy, sx, sy + s);
+      return out;
+    }
+    if (kind === "三角形") {
+      const s = count === 3 ? 20 : 24;
+      const h = s * 0.86;
+      const sx = cx - ((count + 1) * (s / 2)) / 2;
+      const yB = cy + h / 2;
+      const yT = cy - h / 2;
+      for (let i = 0; i < count; i += 1) {
+        const x0 = sx + i * (s / 2);
+        if (i % 2 === 0) {
+          out += drawMatchstickLine(x0, yB, x0 + s / 2, yT);
+          out += drawMatchstickLine(x0 + s / 2, yT, x0 + s, yB);
+          out += drawMatchstickLine(x0, yB, x0 + s, yB);
+        } else {
+          out += drawMatchstickLine(x0, yT, x0 + s, yT);
+          out += drawMatchstickLine(x0, yT, x0 + s / 2, yB);
+          out += drawMatchstickLine(x0 + s / 2, yB, x0 + s, yT);
+        }
+      }
+      return out;
+    }
+    if (kind === "五邊形") {
+      const w = count === 3 ? 18 : 22;
+      const sx = cx - (count * w) / 2;
+      const yMid = cy - 4;
+      const yBot = cy + 12;
+      const yTop = cy - 16;
+      for (let i = 0; i < count; i += 1) {
+        const x = sx + i * w;
+        out += drawMatchstickLine(x, yMid, x + w / 2, yTop);
+        out += drawMatchstickLine(x + w / 2, yTop, x + w, yMid);
+        out += drawMatchstickLine(x + w, yMid, x + w, yBot);
+        out += drawMatchstickLine(x, yBot, x + w, yBot);
+      }
+      out += drawMatchstickLine(sx, yMid, sx, yBot);
+      return out;
+    }
+    if (kind === "六邊形") {
+      const w = count === 3 ? 17 : 20;
+      const sx = cx - (count * w) / 2;
+      const yT1 = cy - 16;
+      const yT2 = cy - 8;
+      const yB1 = cy + 8;
+      const yB2 = cy + 16;
+      for (let i = 0; i < count; i += 1) {
+        const x = sx + i * w;
+        out += drawMatchstickLine(x, yT2, x + w / 2, yT1);
+        out += drawMatchstickLine(x + w / 2, yT1, x + w, yT2);
+        out += drawMatchstickLine(x + w, yT2, x + w, yB1);
+        out += drawMatchstickLine(x + w, yB1, x + w / 2, yB2);
+        out += drawMatchstickLine(x + w / 2, yB2, x, yB1);
+      }
+      out += drawMatchstickLine(sx, yT2, sx, yB1);
+      return out;
+    }
+    if (kind === "梯形") {
+      const w = count === 3 ? 19 : 23;
+      const sx = cx - (count * w) / 2;
+      const yTop = cy - 10;
+      const yBot = cy + 10;
+      for (let i = 0; i < count; i += 1) {
+        const x = sx + i * w;
+        out += drawMatchstickLine(x + 3, yTop, x + w - 3, yTop);
+        out += drawMatchstickLine(x, yBot, x + w, yBot);
+        out += drawMatchstickLine(x + w - 3, yTop, x + w, yBot);
+      }
+      out += drawMatchstickLine(sx + 3, yTop, sx, yBot);
+      return out;
+    }
+    // 十字花紋 (chain of + crosses)
+    const arm = count === 3 ? 9 : 11;
+    const step = arm * 2;
+    const sx = cx - (count * step) / 2 + arm;
+    for (let i = 0; i < count; i += 1) {
+      const mx = sx + i * step;
+      out += drawMatchstickLine(mx - arm, cy, mx + arm, cy);
+      out += drawMatchstickLine(mx, cy - arm, mx, cy + arm);
+    }
+    return out;
+  }
+
+  function drawDotCluster(kind, n, cx, cy) {
+    const shown = Math.min(n, 15);
+    const cols = shown <= 3 ? shown : (shown <= 6 ? 3 : (shown <= 12 ? 4 : 5));
+    const rows = Math.ceil(shown / cols);
+    const step = cols >= 5 ? 9 : 11;
+    const sx = cx - ((cols - 1) * step) / 2;
+    const sy = cy - ((rows - 1) * step) / 2;
+    let out = "";
+    for (let i = 0; i < shown; i += 1) {
+      const r = Math.floor(i / cols);
+      const c = i % cols;
+      const x = sx + c * step;
+      const y = sy + r * step;
+      if (kind === "積木") {
+        out += `<rect x="${(x - 3.6).toFixed(1)}" y="${(y - 3.6).toFixed(1)}" width="7.2" height="7.2" rx="1.6" fill="${C.tealFill}" stroke="${C.tealStroke}" stroke-width="1.3"/>`;
+      } else if (kind === "星星") {
+        out += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.6" fill="${C.goldFill}" stroke="${C.goldStroke}" stroke-width="1.3"/>`;
+      } else {
+        out += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.4" fill="${i % 2 === 0 ? C.tealFill : C.mintFill}" stroke="${C.tealStroke}" stroke-width="1.3"/>`;
+      }
+    }
+    if (n > 15) {
+      out += lbl(cx, cy + 20, "…", { size: 11, fill: C.textSoft });
+    }
+    return out;
+  }
+
+  function svgPatternGrowth({ isMatchstick, kind, counts, askStep, unitWord = "枝", titleText }) {
+    const boxes = [
+      { cx: 56, step: 1, val: counts[0] },
+      { cx: 138, step: 2, val: counts[1] },
+      { cx: 220, step: 3, val: counts[2] }
+    ];
+    let inner = "";
+    if (titleText) inner += lbl(180, 22, titleText, { size: 12.2, fill: C.textSoft });
+
+    boxes.forEach((b, idx) => {
+      const bx = b.cx - 34;
+      const by = 46;
+      inner += `<rect x="${bx}" y="${by}" width="68" height="68" rx="12" fill="${C.white}" stroke="${C.border}" stroke-width="1.8"/>`;
+      if (isMatchstick) {
+        inner += drawMatchstickShape(kind, b.step, b.cx, by + 34);
+      } else {
+        inner += drawDotCluster(kind, b.val, b.cx, by + 32);
+      }
+      inner += lbl(b.cx, 128, `第 ${b.step} 幅`, { size: 11, fill: C.textSoft });
+      inner += `<rect x="${b.cx - 28}" y="139" width="56" height="22" rx="11" fill="${C.tealFill}" stroke="${C.tealStroke}" stroke-width="1.5"/>`;
+      inner += lbl(b.cx, 150, `${b.val} ${unitWord}`, { size: 11.2, fill: C.tealStroke });
+      if (idx < 2) {
+        inner += lbl(b.cx + 41, 80, "→", { size: 14, fill: C.goldStroke });
+      }
+    });
+
+    // Ellipsis + target step '?'
+    inner += lbl(268, 80, "…→", { size: 13, fill: C.coral });
+    inner += `<rect x="284" y="46" width="60" height="68" rx="12" fill="${C.goldFill}" stroke="${C.coral}" stroke-width="2.2" stroke-dasharray="5 3"/>`;
+    inner += lbl(314, 80, "?", { size: 24, fill: C.coral });
+    inner += lbl(314, 128, `第 ${askStep} 幅`, { size: 11, fill: C.coral });
+    inner += `<rect x="286" y="139" width="56" height="22" rx="11" fill="${C.coralSoft}" stroke="${C.coral}" stroke-width="1.5"/>`;
+    inner += lbl(314, 150, `? ${unitWord}`, { size: 11.2, fill: C.coral });
+
+    return wrapSvg(inner, 360, 184, "", isMatchstick ? "火柴棒規律參考圖" : "圖案生長規律參考圖");
+  }
+
+  function svgBarModel({ row1Label, row1Units = 1, row1Val = "", row2Label, row2Units = 1, row2ExtraLabel = "", row2Val = "", totalLabel = "", diffLabel = "", titleText = "線段圖幫你諗", bottomHint = "" }) {
+    let inner = "";
+    if (titleText) inner += lbl(180, 20, titleText, { size: 12.2, fill: C.textSoft });
+
+    const x0 = 84;
+    const maxW = totalLabel ? 196 : 242;
+    const maxUnits = Math.max(row1Units, row2Units, 1);
+    const unitW = maxUnits <= 6 ? Math.min(48, maxW / maxUnits) : maxW / maxUnits;
+    const r1Y = 48;
+    const r2Y = 92;
+    const barH = 30;
+
+    // Row 1
+    inner += lbl(x0 - 10, r1Y + barH / 2, row1Label, { size: 12.2, fill: C.text, anchor: "end" });
+    const r1W = row1Units === 1 && row2ExtraLabel ? Math.min(118, maxW * 0.52) : (row1Units * unitW);
+    inner += `<rect x="${x0}" y="${r1Y}" width="${r1W.toFixed(1)}" height="${barH}" rx="7" fill="${C.tealFill}" stroke="${C.tealStroke}" stroke-width="2.1"/>`;
+    inner += lbl(x0 + r1W / 2, r1Y + barH / 2, row1Val || "1 份", { size: 11.2, fill: C.tealStroke });
+
+    // Row 2
+    inner += lbl(x0 - 10, r2Y + barH / 2, row2Label, { size: 12.2, fill: C.text, anchor: "end" });
+    if (row2ExtraLabel) {
+      // Comparison bar: same base + extra segment
+      const extW = Math.min(112, maxW - r1W);
+      inner += `<rect x="${x0}" y="${r2Y}" width="${r1W.toFixed(1)}" height="${barH}" rx="7" fill="${C.tealFill}" stroke="${C.tealStroke}" stroke-width="2.1"/>`;
+      inner += lbl(x0 + r1W / 2, r2Y + barH / 2, row1Val, { size: 11.2, fill: C.tealStroke });
+      inner += `<rect x="${(x0 + r1W + 3).toFixed(1)}" y="${r2Y}" width="${extW.toFixed(1)}" height="${barH}" rx="7" fill="${C.goldFill}" stroke="${C.goldStroke}" stroke-width="2.1" stroke-dasharray="5 3"/>`;
+      inner += lbl(x0 + r1W + 3 + extW / 2, r2Y + barH / 2, row2ExtraLabel, { size: 11.2, fill: C.goldStroke });
+      // Dashed alignment guide
+      inner += `<line x1="${(x0 + r1W).toFixed(1)}" y1="${r1Y + barH + 2}" x2="${(x0 + r1W).toFixed(1)}" y2="${r2Y - 2}" stroke="${C.border}" stroke-width="1.5" stroke-dasharray="3 3"/>`;
+      if (row2Val) inner += lbl(x0 + (r1W + extW) / 2, r2Y + barH + 18, row2Val, { size: 11.5, fill: C.coral });
+    } else {
+      // Multiple units bar — label each cell cleanly to avoid crossing borders or dashed guides
+      if (row2Units <= 6) {
+        const segText = unitW >= 38 ? "1 份" : "1";
+        for (let i = 0; i < row2Units; i += 1) {
+          const bx = x0 + i * unitW;
+          const bw = unitW - 3;
+          const isExtra = i >= row1Units && Boolean(diffLabel);
+          inner += `<rect x="${bx.toFixed(1)}" y="${r2Y}" width="${bw.toFixed(1)}" height="${barH}" rx="6" fill="${isExtra ? C.goldFill : C.mintFill}" stroke="${isExtra ? C.goldStroke : C.mintStroke}" stroke-width="2"/>`;
+          inner += lbl((bx + bw / 2).toFixed(1), r2Y + barH / 2, segText, { size: unitW >= 38 ? 10.5 : 11, fill: isExtra ? C.goldStroke : C.mintStroke });
+        }
+      } else {
+        const bw = row2Units * unitW;
+        inner += `<rect x="${x0}" y="${r2Y}" width="${bw.toFixed(1)}" height="${barH}" rx="7" fill="${C.mintFill}" stroke="${C.mintStroke}" stroke-width="2.1"/>`;
+        inner += lbl(x0 + bw / 2, r2Y + barH / 2, row2Val || `${row2Units} 份`, { size: 11.5, fill: C.mintStroke });
+      }
+    }
+
+    // Total right brace
+    if (totalLabel) {
+      const bx = x0 + (row2ExtraLabel ? Math.min(maxW, r1W + Math.min(112, maxW - r1W) + 6) : row2Units * unitW) + 10;
+      inner += `<path d="M ${bx} ${r1Y + 2} Q ${bx + 12} ${r1Y + 2} ${bx + 12} ${(r1Y + r2Y + barH) / 2} Q ${bx + 12} ${r2Y + barH - 2} ${bx} ${r2Y + barH - 2}" fill="none" stroke="${C.coral}" stroke-width="2.2"/>`;
+      inner += lbl(bx + 17, (r1Y + r2Y + barH) / 2, totalLabel, { size: 12, fill: C.coral, anchor: "start" });
+    }
+
+    // Difference bracket underneath extra units (placed cleanly above bottomHint)
+    if (diffLabel) {
+      const dx1 = x0 + row1Units * unitW;
+      const dx2 = x0 + row2Units * unitW - 3;
+      const dy = r2Y + barH + 9;
+      inner += `<line x1="${(dx1 - 1.5).toFixed(1)}" y1="${r1Y + barH + 2}" x2="${(dx1 - 1.5).toFixed(1)}" y2="${r2Y - 2}" stroke="${C.coral}" stroke-width="1.6" stroke-dasharray="3 3"/>`;
+      inner += `<path d="M ${dx1.toFixed(1)} ${dy - 3} L ${dx1.toFixed(1)} ${dy} L ${dx2.toFixed(1)} ${dy} L ${dx2.toFixed(1)} ${dy - 3}" fill="none" stroke="${C.coral}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
+      inner += lbl(((dx1 + dx2) / 2).toFixed(1), dy + 13, diffLabel, { size: 11.8, fill: C.coral });
+    }
+
+    if (bottomHint) {
+      inner += `<rect x="70" y="164" width="220" height="24" rx="12" fill="${C.white}" stroke="${C.border}" stroke-width="1.5"/>`;
+      inner += lbl(180, 176, bottomHint, { size: 11, fill: C.textSoft });
+    }
+    return wrapSvg(inner, 360, 200, "", "線段圖參考");
+  }
+
+  function svgAgeTimeline({ childName = "仔女", childAge, dadAge, mult }) {
+    const diff = dadAge - childAge;
+    let inner = "";
+    inner += lbl(180, 21, "年齡問題秘訣：兩人年齡差永遠不變！", { size: 12, fill: C.textSoft });
+
+    // Card 1: This year
+    inner += `<rect x="26" y="38" width="308" height="44" rx="13" fill="${C.tealFill}" stroke="${C.tealStroke}" stroke-width="2"/>`;
+    inner += lbl(70, 60, "今年", { size: 12.5, fill: C.tealStroke });
+    inner += lbl(192, 60, `${childName} ${childAge} 歲　｜　爸爸 ${dadAge} 歲`, { size: 12.8, fill: C.text });
+
+    // Down arrow with constant diff badge (generous gap above & below)
+    inner += `<line x1="180" y1="82" x2="180" y2="115" stroke="${C.coral}" stroke-width="2" stroke-dasharray="3 3"/>`;
+    inner += `<rect x="114" y="88" width="132" height="21" rx="10.5" fill="${C.coralSoft}" stroke="${C.coral}" stroke-width="1.5"/>`;
+    inner += lbl(180, 98.5, `相差 ${diff} 歲（不變）`, { size: 10.8, fill: C.coral });
+
+    // Card 2: ? years later
+    inner += `<rect x="26" y="115" width="308" height="44" rx="13" fill="${C.goldFill}" stroke="${C.goldStroke}" stroke-width="2" stroke-dasharray="5 3"/>`;
+    inner += lbl(70, 137, "? 年後", { size: 12.5, fill: C.coral });
+    inner += lbl(194, 137, `爸爸 = ${childName} × ${mult} 倍`, { size: 13, fill: C.text });
+
+    inner += lbl(180, 175, `相差 ${diff} 歲 = (${mult} − 1) 份`, { size: 11.2, fill: C.textSoft });
+    return wrapSvg(inner, 360, 194, "", "年齡倍數參考圖");
+  }
+
+  function svgSurplusDeficit({ per1, extra, per2, shortAmt }) {
+    let inner = "";
+    inner += lbl(180, 22, "盈虧分物：比較兩種分法嘅差額", { size: 12.2, fill: C.textSoft });
+
+    // Plan 1
+    inner += `<rect x="26" y="42" width="308" height="44" rx="13" fill="${C.mintFill}" stroke="${C.mintStroke}" stroke-width="2"/>`;
+    inner += lbl(52, 64, "①", { size: 14, fill: C.mintStroke });
+    inner += lbl(154, 64, `每人分 ${per1} 張`, { size: 13.5, fill: C.text });
+    inner += `<rect x="236" y="51" width="84" height="26" rx="13" fill="${C.white}" stroke="${C.mintStroke}" stroke-width="1.6"/>`;
+    inner += lbl(278, 64, `多 ${extra} 張`, { size: 12, fill: C.mintStroke });
+
+    // Plan 2
+    inner += `<rect x="26" y="96" width="308" height="44" rx="13" fill="${C.coralSoft}" stroke="${C.coral}" stroke-width="2"/>`;
+    inner += lbl(52, 118, "②", { size: 14, fill: C.coral });
+    inner += lbl(154, 118, `每人分 ${per2} 張`, { size: 13.5, fill: C.text });
+    inner += `<rect x="236" y="105" width="84" height="26" rx="13" fill="${C.white}" stroke="${C.coral}" stroke-width="1.6"/>`;
+    inner += lbl(278, 118, `少 ${shortAmt} 張`, { size: 12, fill: C.coral });
+
+    // Hint bar
+    inner += `<rect x="52" y="150" width="256" height="26" rx="13" fill="${C.goldFill}" stroke="${C.goldStroke}" stroke-width="1.6"/>`;
+    inner += lbl(180, 163, `每人差 ${per2 - per1} 張 ｜ 總共差 ${extra} + ${shortAmt} 張`, { size: 11.4, fill: C.text });
+    return wrapSvg(inner, 360, 188, "", "盈虧分物參考圖");
   }
 
   function makeRepeatedVarChips(k, varLabel) {
@@ -502,11 +911,267 @@
     return [{ text: `${count}${varLabel}`, unknown: true, w: 54 }];
   }
 
+  function parseIoPairs(stem) {
+    const pairs = [...stem.matchAll(/(\d+)\s*→\s*(\d+|[？?])/g)].map((m) => [m[1], m[2]]);
+    return pairs;
+  }
+
   function buildAlgebraSvg(q) {
     const stem = String(q.stem || "");
     const tag = String(q.topic_tag || "");
     const nums = [...stem.matchAll(/(\d+)/g)].map((m) => Number(m[1]));
 
+    /* --- 1. Function / Rule Machines --- */
+    if (tag === "神奇數字機") {
+      const rm = stem.match(/「([+−×÷])\s*(\d+)」/);
+      if (rm) {
+        const isRev = stem.includes("輸出結果係");
+        const val = nums[nums.length - 1];
+        return svgFunctionMachine({
+          rules: [`${rm[1]} ${rm[2]}`],
+          inputText: isRev ? "?" : String(val),
+          outputText: isRev ? String(val) : "?",
+          isReverse: isRev,
+          titleText: isRev ? "神奇數字機：逆推原本輸入" : "神奇數字機：輸入 → 輸出"
+        });
+      }
+    }
+
+    if (tag === "雙步數字機" || tag === "逆推數字機") {
+      const rm = stem.match(/「先\s*([+−×÷])\s*(\d+)，再\s*([+−×÷])\s*(\d+)」/);
+      if (rm) {
+        const outVal = nums[nums.length - 1];
+        return svgFunctionMachine({
+          rules: [`${rm[1]}${rm[2]}`, `${rm[3]}${rm[4]}`],
+          inputText: "?",
+          outputText: String(outVal),
+          isReverse: true,
+          titleText: `${tag}：由輸出逆推最初輸入`
+        });
+      }
+    }
+
+    /* --- 2. Input–Output Tables & Formulas --- */
+    if (tag === "數表找規律") {
+      const pairs = parseIoPairs(stem);
+      if (pairs.length >= 3) {
+        const targetM = stem.match(/當輸入係\s*(\d+)/);
+        return svgIoTable({
+          pairs,
+          targetX: targetM ? targetM[1] : null,
+          askRule: false,
+          titleText: "數表找規律：輸入 → 輸出"
+        });
+      }
+    }
+
+    if (tag === "函數表找公式") {
+      const pairs = parseIoPairs(stem);
+      if (pairs.length >= 3) {
+        const isNth = stem.includes("第 n 項");
+        return svgIoTable({
+          pairs,
+          targetX: null,
+          askRule: true,
+          headerX: isNth ? "項數 n" : "輸入 x",
+          headerY: isNth ? "數值" : "輸出 y",
+          titleText: isNth ? "找出第 n 項嘅通項公式" : "找出 x 同 y 嘅函數公式"
+        });
+      }
+    }
+
+    if (tag === "通項預測應用") {
+      const pairs = parseIoPairs(stem);
+      const targetM = stem.match(/當 n = (\d+)/);
+      if (pairs.length >= 3 && targetM) {
+        return svgIoTable({
+          pairs,
+          targetX: targetM[1],
+          askRule: false,
+          headerX: "輸入 n",
+          headerY: "輸出",
+          titleText: `用通項規律預測 n = ${targetM[1]}`
+        });
+      }
+    }
+
+    /* --- 3. Growth & Matchstick Patterns --- */
+    if (tag === "圖案生長規律" && nums.length >= 7) {
+      const kind = stem.includes("積木") ? "積木" : (stem.includes("星星") ? "星星" : "圓點");
+      const unitM = stem.match(/第 1 幅有 \d+ (個|塊|粒)/);
+      return svgPatternGrowth({
+        isMatchstick: false,
+        kind,
+        counts: [nums[1], nums[3], nums[5]],
+        askStep: nums[6],
+        unitWord: unitM ? unitM[1] : "個",
+        titleText: "觀察圖案點樣一幅一幅增加"
+      });
+    }
+
+    if (tag === "火柴棒規律" && nums.length >= 7) {
+      const shapeM = stem.match(/相連嘅(正方形|三角形|五邊形|六邊形|梯形|十字花紋)/);
+      const kind = shapeM ? shapeM[1] : "正方形";
+      return svgPatternGrowth({
+        isMatchstick: true,
+        kind,
+        counts: [nums[1], nums[3], nums[5]],
+        askStep: nums[6],
+        unitWord: "枝",
+        titleText: `相連嘅${kind}・觀察每次多咗幾多枝`
+      });
+    }
+
+    /* --- 4. Rich Sequences --- */
+    if (["數列規律填數", "數列跳跳珠", "平方數規律", "相加數列規律", "間隔變化數列"].includes(tag)) {
+      const m = stem.match(/[：:]([^，。]+)$/);
+      if (m) {
+        const parts = m[1].split("、").map((s) => s.trim()).filter(Boolean);
+        if (parts.length >= 3) {
+          const title = tag === "平方數規律"
+            ? "觀察平方數規律（n × n）"
+            : tag === "相加數列規律"
+              ? "每一項 = 前兩項相加"
+              : tag === "間隔變化數列"
+                ? "觀察相鄰數字相差點樣變"
+                : stem.includes("倍數")
+                  ? "觀察倍數變化規律"
+                  : stem.includes("倒數")
+                    ? "倒數跳數：每次減幾多？"
+                    : "觀察跳數規律";
+          return svgSequenceTrack(parts, title);
+        }
+      }
+    }
+
+    /* --- 5. HK Bar-Model & Classic Word Problems --- */
+    if (tag === "線段圖故事題" && nums.length >= 2) {
+      if (stem.includes("今年")) {
+        const nameM = stem.match(/^([^今年]{2,4})今年/);
+        const relM = stem.match(/(媽媽|爸爸|哥哥|姐姐)比/);
+        const rel = relM ? relM[1] : "家人";
+        return svgBarModel({
+          row1Label: nameM ? nameM[1] : "原本",
+          row1Units: 1,
+          row1Val: `${nums[0]} 歲`,
+          row2Label: rel,
+          row2Units: 1,
+          row2ExtraLabel: `大 ${nums[1]} 歲`,
+          row2Val: `${rel}今年幾多歲？`,
+          titleText: "線段圖：比較兩人年齡"
+        });
+      }
+      const nameM = stem.match(/^([^有]{2,4})有/);
+      const unitM = stem.match(/多 \d+ (枚|張|粒|本|個)/);
+      const u = unitM ? unitM[1] : "";
+      return svgBarModel({
+        row1Label: nameM ? nameM[1] : "主角",
+        row1Units: 1,
+        row1Val: `${nums[0]} ${u}`.trim(),
+        row2Label: "弟弟",
+        row2Units: 1,
+        row2ExtraLabel: `+${nums[1]} ${u}`.trim(),
+        totalLabel: "共 ?",
+        titleText: "線段圖：先求弟弟，再加埋兩人總數"
+      });
+    }
+
+    if (tag === "和倍線段圖應用" && nums.length >= 2) {
+      const k = nums[1];
+      const nameM = stem.match(/^([^同]{2,4})同妹妹/);
+      return svgBarModel({
+        row1Label: "妹妹",
+        row1Units: 1,
+        row1Val: "1 份 (?)",
+        row2Label: nameM ? nameM[1] : "主角",
+        row2Units: k,
+        row2Val: `${k} 份`,
+        totalLabel: `共 ${nums[0]}`,
+        titleText: `和倍問題：合共有 1 + ${k} = ${k + 1} 份`,
+        bottomHint: "先將總數平均分畀總份數！"
+      });
+    }
+
+    if (tag === "差倍線段圖應用" && nums.length >= 2) {
+      const k = nums[0];
+      const nameM = stem.match(/係([^嘅]{2,4})嘅/);
+      return svgBarModel({
+        row1Label: nameM ? nameM[1] : "主角",
+        row1Units: 1,
+        row1Val: "1 份 (?)",
+        row2Label: "哥哥",
+        row2Units: k,
+        row2Val: `${k} 份`,
+        diffLabel: `多 ${nums[1]}`,
+        titleText: `差倍問題：多出 ${k} − 1 = ${k - 1} 份`,
+        bottomHint: "將相差嘅數量除以多出嘅份數！"
+      });
+    }
+
+    if (tag === "年齡倍數應用" && nums.length >= 3) {
+      const nameM = stem.match(/^([^今年]{2,4})今年/);
+      return svgAgeTimeline({
+        childName: nameM ? nameM[1] : "仔女",
+        childAge: nums[0],
+        dadAge: nums[1],
+        mult: nums[2]
+      });
+    }
+
+    if (tag === "盈虧分物問題" && nums.length >= 4) {
+      return svgSurplusDeficit({
+        per1: nums[0],
+        extra: nums[1],
+        per2: nums[2],
+        shortAmt: nums[3]
+      });
+    }
+
+    if (tag === "雞兔同籠問題" && nums.length >= 2) {
+      const ask = stem.includes("請問雞") ? "求：雞有幾多隻？" : "求：兔有幾多隻？";
+      return svgDualBalance({
+        line1: `雞 + 兔 = ${nums[0]} 隻`,
+        line2: `2×雞 + 4×兔 = ${nums[1]} 隻腳`,
+        askText: `${ask}（假設法試下！）`,
+        titleText: "雞兔同籠線索卡"
+      });
+    }
+
+    if (tag === "單車與三輪車問題" && nums.length >= 2) {
+      const ask = stem.includes("兩輪單車有幾多") ? "求：單車有幾多架？" : "求：三輪車有幾多架？";
+      return svgDualBalance({
+        line1: `單車 + 三輪車 = ${nums[0]} 架`,
+        line2: `2×單車 + 3×三輪車 = ${nums[1]} 個轆`,
+        askText: `${ask}（假設法試下！）`,
+        titleText: "車轆問題線索卡"
+      });
+    }
+
+    if (tag === "雙變數代入求值") {
+      const m = stem.match(/已知 x = (\d+)，y = (\d+)，求 (.+?) 嘅值/);
+      if (m) {
+        return svgDualBalance({
+          line1: `x = ${m[1]}，y = ${m[2]}`,
+          line2: `${m[3]} = ?`,
+          askText: "將 x 同 y 分別代入數字再計！",
+          titleText: "雙變數代入小卡"
+        });
+      }
+    }
+
+    if (tag === "代數式代入求值") {
+      const m = stem.match(/當 ([a-z]) = (\d+) 時，求(?:代數式)?\s*(\d+)([a-z]) ([+−]) (\d+)/);
+      if (m) {
+        return svgDualBalance({
+          line1: `${m[1]} = ${m[2]}`,
+          line2: `${m[3]}${m[4]} ${m[5]} ${m[6]} = ?`,
+          askText: `把 ${m[1]} 換成 ${m[2]} 再計算！`,
+          titleText: "代數代入小卡"
+        });
+      }
+    }
+
+    /* --- 6. Curated Balance Scale & Symbol Substitution (~10%) --- */
     if (tag === "天平加減求未知" && nums.length >= 2) {
       return svgBalanceScale({
         leftChips: [{ text: "□", unknown: true, w: 36 }, { text: `+ ${nums[0]}` }],
@@ -656,18 +1321,6 @@
       });
     }
 
-    if (tag === "代數式代入求值") {
-      const m = stem.match(/當 ([a-z]) = (\d+) 時，求 (\d+)([a-z]) ([+−]) (\d+)/);
-      if (m) {
-        return svgDualBalance({
-          line1: `${m[1]} = ${m[2]}`,
-          line2: `${m[3]}${m[4]} ${m[5]} ${m[6]} = ?`,
-          askText: `把 ${m[1]} 換成 ${m[2]} 再計算！`,
-          titleText: "代數代入小卡"
-        });
-      }
-    }
-
     if (tag === "圖形規律與填數") {
       const m = stem.match(/如果 (\S+) \+ (\S+) = (\d+)，而且 (\S+) \+ (\S+) = (\d+)，咁 (\S+) 代表幾多/);
       if (m) {
@@ -687,19 +1340,6 @@
           line2: `${m[4]} + ${m[5]} + ${m[6]} = ${m[7]}`,
           askText: `兩式相減，先搵出多出嚟嗰粒！求 ${m[8]} = ?`
         });
-      }
-    }
-
-    if (tag === "數列規律填數") {
-      const m = stem.match(/[：:]([^，。]+)$/);
-      if (m) {
-        const parts = m[1].split("、").map((s) => s.trim()).filter(Boolean);
-        if (parts.length >= 3) {
-          return svgSequenceTrack(
-            parts,
-            stem.includes("倍數") ? "觀察倍數變化規律" : (stem.includes("間隔") ? "觀察相鄰差嘅變化" : "觀察相鄰數字規律")
-          );
-        }
       }
     }
 
