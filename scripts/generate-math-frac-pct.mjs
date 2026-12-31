@@ -453,37 +453,51 @@ function genEasy(rng, variant) {
     };
   }
 
-  // Variant 5: Simple tenths decimal <-> fraction equivalence (e.g., 0.3 = 3/10, 0.5 = 1/2)
+  // Variant 5: Simple tenths decimal <-> fraction equivalence (e.g., 0.3 = 3/10, 1.5 = 1 1/2)
+  const useWhole = rng() < 0.65;
+  const whole = useWhole ? randInt(rng, 1, 5) : 0;
   const t = randInt(rng, 1, 9);
-  const r = reduce(t, 10);
-  const ans = fmtFrac(r.n, r.d);
-  const decStr = `0.${t}`;
-  const isToFrac = rng() < 0.65;
+  const totalT = whole * 10 + t;
+  const r = reduce(totalT, 10);
+  const ans = fmtFrac(r.n, r.d, true);
+  const decStr = `${whole}.${t}`;
+  const isToFrac = rng() < 0.55;
+  const [item, unit] = pick(rng, rng() < 0.5 ? LENGTH_ITEMS : LIQUID_ITEMS);
   if (isToFrac) {
+    const stem = rng() < 0.45
+      ? `${name}量得${item}有 ${decStr} ${unit}，化作最簡分數（或帶分數）係幾多${unit}？`
+      : `小數 ${decStr} 化作最簡分數${whole > 0 ? "或帶分數" : ""}，係幾多？`;
+    const suffix = stem.includes(` ${unit}？`) ? ` ${unit}` : "";
+    const exp = whole > 0
+      ? `${decStr} = ${whole} + ${t}/10 = ${whole} ${reduce(t, 10).n}/${reduce(t, 10).d}（最簡為 ${ans}）${suffix ? `（${unit}）` : ""}。`
+      : `${decStr} 等於十分之 ${t}（${t}/10）${r.d !== 10 ? `，約至最簡係 ${ans}` : ""}。`;
     return {
       subject: SUBJECT,
       island: ISLAND,
       tier: "easy",
       grade: "P1-P2",
       topic_tag: "十分位小數化分數",
-      stem: `小數 ${decStr} 化作最簡分數，係幾分之幾？`,
-      options: makeUniqueFracOptions(rng, r.n, r.d),
-      answer: ans,
-      explanation_zh: `${decStr} 等於十分之 ${t}（${t}/10）${r.d !== 10 ? `，約至最簡係 ${ans}` : ""}。`,
+      stem,
+      options: makeUniqueFracOptions(rng, r.n, r.d, suffix, true),
+      answer: `${ans}${suffix}`,
+      explanation_zh: exp,
       source_type: SOURCE_TYPE
     };
   }
-  const [item, unit] = pick(rng, LENGTH_ITEMS);
+  const fStr = whole > 0 ? `${whole} ${t}/10` : `${t}/10`;
+  const stem = unit === "米"
+    ? `一條${item}長 ${fStr} ${unit}，用小數表示係幾多${unit}？`
+    : `一瓶${item}有 ${fStr} ${unit}，用小數表示係幾多${unit}？`;
   return {
     subject: SUBJECT,
     island: ISLAND,
     tier: "easy",
     grade: "P1-P2",
     topic_tag: "十分位分數化小數",
-    stem: `一條${item}長 ${t}/10 ${unit}，用小數表示係幾多${unit}？`,
-    options: makeDecOptions(rng, t, 10, "", ` ${unit}`, [-3, -2, -1, 1, 2, 3, 4]),
+    stem,
+    options: makeDecOptions(rng, totalT, 10, "", ` ${unit}`, [-10, -3, -2, -1, 1, 2, 3, 10]),
     answer: `${decStr} ${unit}`,
-    explanation_zh: `分母係 10 代表小數點後第 1 位（十分位），所以 ${t}/10 = ${decStr}（${unit}）。`,
+    explanation_zh: `十分之 ${t} 係小數點後第 1 位，所以 ${fStr} = ${decStr}（${unit}）。`,
     source_type: SOURCE_TYPE
   };
 }
@@ -592,8 +606,8 @@ function genMedium(rng, variant) {
 
   if (variant === 2) {
     // Improper fraction -> mixed number
-    const den = pick(rng, [2, 3, 4, 5, 6, 7, 8, 9, 10]);
-    const whole = randInt(rng, 1, 7);
+    const den = pick(rng, [2, 3, 4, 5, 6, 7, 8, 9, 10, 12]);
+    const whole = randInt(rng, 1, 12);
     const validRems = [];
     for (let r = 1; r < den; r += 1) {
       if (gcd(r, den) === 1) validRems.push(r);
@@ -617,8 +631,8 @@ function genMedium(rng, variant) {
 
   if (variant === 3) {
     // Mixed number -> improper fraction
-    const den = pick(rng, [2, 3, 4, 5, 6, 7, 8, 9, 10]);
-    const whole = randInt(rng, 1, 7);
+    const den = pick(rng, [2, 3, 4, 5, 6, 7, 8, 9, 10, 12]);
+    const whole = randInt(rng, 1, 12);
     const validRems = [];
     for (let r = 1; r < den; r += 1) {
       if (gcd(r, den) === 1) validRems.push(r);
@@ -704,8 +718,8 @@ function genHard(rng, variant) {
   const name = pick(rng, NAMES);
 
   if (variant === 0) {
-    // Fraction -> percentage (exact integer% or .5% for eighths)
-    const dens = [2, 4, 5, 8, 10, 20, 25, 40, 50];
+    // Fraction -> percentage (exact integer% or .5% terminating)
+    const dens = [2, 4, 5, 8, 10, 20, 25, 40, 50, 100];
     const d = pick(rng, dens);
     const validNums = [];
     for (let k = 1; k < d; k += 1) {
@@ -714,13 +728,19 @@ function genHard(rng, variant) {
     const n = pick(rng, validNums);
     const pctTenths = (n * 1000) / d;
     const ans = `${fmtDecScaled(pctTenths, 10)}%`;
+    const stem = pick(rng, [
+      `將分數 ${n}/${d} 化作百分數，等於幾多？`,
+      `${name}完成咗一份練習嘅 ${n}/${d}，即係完成咗百分之幾？`,
+      `調查顯示有 ${n}/${d} 同學鍾意搭港鐵，轉做百分數係幾多？`,
+      `圖書館入面英文書佔 ${n}/${d}，用百分數表示係幾多？`
+    ]);
     return {
       subject: SUBJECT,
       island: ISLAND,
       tier: "hard",
       grade: "P5-P6",
       topic_tag: "分數化百分數",
-      stem: `將分數 ${n}/${d} 化作百分數，等於幾多？`,
+      stem,
       options: makePctOptions(rng, pctTenths, [-200, -100, -50, -25, 25, 50, 100, 200]),
       answer: ans,
       explanation_zh: `把分數乘以 100%：${n}/${d} × 100% = ${ans}。`,
@@ -730,21 +750,26 @@ function genHard(rng, variant) {
 
   if (variant === 1) {
     // Percentage -> lowest-terms fraction
-    const pctPool = [
-      4, 5, 8, 10, 12, 15, 16, 20, 24, 25, 28, 30, 32, 35, 36, 40,
-      44, 45, 48, 50, 52, 55, 56, 60, 64, 65, 68, 70, 72, 75, 76, 80,
-      84, 85, 88, 90, 92, 95, 96
-    ];
+    const pctPool = [];
+    for (let k = 2; k <= 98; k += 1) {
+      if (k !== 50 || rng() < 0.3) pctPool.push(k);
+    }
     const p = pick(rng, pctPool);
     const r = reduce(p, 100);
     const ans = fmtFrac(r.n, r.d);
+    const stem = pick(rng, [
+      `將百分數 ${p}% 化作最簡分數，結果係幾分之幾？`,
+      `天氣報告話今日降雨機會係 ${p}%，轉成最簡分數係幾多？`,
+      `${name}已完成閱讀計劃嘅 ${p}%，即係完成咗幾分之幾？`,
+      `一班同學入面有 ${p}% 參加校隊，化作最簡分數係幾分之幾？`
+    ]);
     return {
       subject: SUBJECT,
       island: ISLAND,
       tier: "hard",
       grade: "P5-P6",
       topic_tag: "百分數化最簡分數",
-      stem: `將百分數 ${p}% 化作最簡分數，結果係幾分之幾？`,
+      stem,
       options: makeUniqueFracOptions(rng, r.n, r.d),
       answer: ans,
       explanation_zh: `${p}% = ${p}/100，約去最大公因數 ${gcd(p, 100)} 後得最簡分數 ${ans}。`,
@@ -755,30 +780,40 @@ function genHard(rng, variant) {
   if (variant === 2) {
     // Decimal <-> percentage conversion
     const isDecToPct = rng() < 0.55;
-    const pctVal = randInt(rng, 2, 145); // 0.02 .. 1.45 (avoid trivial 100%)
+    const pctVal = randInt(rng, 2, 165); // 0.02 .. 1.65 (avoid trivial 100%)
     const p = pctVal === 100 ? 125 : pctVal;
     const decStr = fmtDecScaled(p, 100);
     if (isDecToPct) {
+      const stem = pick(rng, [
+        `將小數 ${decStr} 化作百分數，等於幾多？`,
+        `數據表顯示比例係 ${decStr}，用百分數表示係幾多？`,
+        `把 ${decStr} 轉寫成百分數，答案係幾多？`
+      ]);
       return {
         subject: SUBJECT,
         island: ISLAND,
         tier: "hard",
         grade: "P5-P6",
         topic_tag: "小數化百分數",
-        stem: `將小數 ${decStr} 化作百分數，等於幾多？`,
+        stem,
         options: makePctOptions(rng, p * 10, [-200, -100, -50, -10, 10, 50, 100, 200]),
         answer: `${p}%`,
         explanation_zh: `小數點向右移 2 位並加上 %：${decStr} × 100% = ${p}%。`,
         source_type: SOURCE_TYPE
       };
     }
+    const stem = pick(rng, [
+      `將百分數 ${p}% 化作小數，等於幾多？`,
+      `把 ${p}% 轉寫成小數，答案係幾多？`,
+      `一個比率係 ${p}%，用小數表示應該寫作幾多？`
+    ]);
     return {
       subject: SUBJECT,
       island: ISLAND,
       tier: "hard",
       grade: "P5-P6",
       topic_tag: "百分數化小數",
-      stem: `將百分數 ${p}% 化作小數，等於幾多？`,
+      stem,
       options: makeDecOptions(rng, p, 100, "", "", [-20, -10, -5, -1, 1, 5, 10, 20]),
       answer: decStr,
       explanation_zh: `小數點向左移 2 位並去掉 %：${p}% = ${p} ÷ 100 = ${decStr}。`,
